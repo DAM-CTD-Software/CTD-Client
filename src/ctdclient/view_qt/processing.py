@@ -1,12 +1,21 @@
+import tomllib
+from inspect import getdoc
+
+import gsw
 from ctdam.entry.gui import MainWindow as ModuleEditor
+from ctdam.proc.modules import proc_name_mapper
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
     QGroupBox,
     QHBoxLayout,
+    QListWidget,
+    QMessageBox,
     QPushButton,
     QScrollArea,
+    QSplitter,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -58,8 +67,51 @@ class Processing(QWidget):
             if path not in displayed_workflow_paths:
                 entry = WorkflowEntry(path.name)
                 entry.edit_button.clicked.connect(lambda: open_editor(path))
+                entry.show_modules_button.clicked.connect(
+                    lambda: self.show_modules(path)
+                )
                 entries.addWidget(entry)
                 displayed_workflow_paths.add(path)
+
+    def show_modules(self, path):
+        try:
+            with path.open("rb") as file:
+                modules = tomllib.load(file).get("modules", {})
+            if not isinstance(modules, dict):
+                raise ValueError("The modules setting must be a TOML table.")
+        except Exception as error:
+            QMessageBox.warning(self, "Cannot read workflow", str(error))
+            return
+
+        dialog = ModulesDialog(list(modules), self)
+        dialog.exec()
+        dialog.deleteLater()
+
+
+class ModulesDialog(QDialog):
+    # still mising custom parameters and parameters right now it shows on description.
+    def __init__(self, module_names: list[str], parent=None):
+        super().__init__(parent)
+        self.resize(800, 500)
+        layout = QVBoxLayout(self)
+        splitter = QSplitter(Qt.Orientation.Horizontal)
+        layout.addWidget(splitter)
+
+        module_list = QListWidget()
+        module_list.setAccessibleName("Workflow modules")
+        module_list.addItems(module_names)
+        self.description = QTextBrowser()
+        self.description.setAccessibleName("Module description")
+        splitter.addWidget(module_list)
+        splitter.addWidget(self.description)
+        splitter.setSizes([220, 580])
+
+        module_list.currentTextChanged.connect(self.show_description)
+
+    def show_description(self, name):
+        module = proc_name_mapper.get(name.lower()) or getattr(gsw, name, None)
+        text = getdoc(module) if callable(module) else None
+        self.description.setPlainText(f"{name}\n\n{text}")
 
 
 class WorkflowEntry(QGroupBox):

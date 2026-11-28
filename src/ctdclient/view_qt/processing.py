@@ -22,7 +22,7 @@ class Processing(QWidget):
         load_workflow_btn.setText("Load an existing Workflow")
         new_workflow_btn = QPushButton(self)
         new_workflow_btn.setText("Create a new Workflow")
-        new_workflow_btn.clicked.connect(lambda: new_workflow())
+        new_workflow_btn.clicked.connect(lambda: open_editor())
         scrollable_area = QScrollArea()
         scrollable_area.setWidgetResizable(True)
         container = QWidget()
@@ -35,24 +35,30 @@ class Processing(QWidget):
         layout.addWidget(new_workflow_btn)
         layout.addWidget(scrollable_area)
 
-        displayed_workflow_paths = (
-            set()
-        )  # only unique paths to avoid duplications
+        # only unique paths to avoid duplications
+        displayed_workflow_paths = set()
 
-        def new_workflow():
+        def open_editor(file_path=None):
             editor = ModuleEditor()
             editor.setParent(self, Qt.WindowType.Window)
             editor.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-            editor.workflow_saved.connect(
-                add_workflow
-            )  # uses the signal from ctdam to know when to add the entry
+            editor.workflow_saved.connect(add_workflow)
+            if file_path is not None:
+                # The new editor's startup document has no user edits.
+                editor.current_toml_document = None
+                editor.load_toml(file_path=file_path)
+                if editor.current_toml_document is None:
+                    editor.deleteLater()
+                    return
             editor.resize(1000, 1000)
             editor.show()
 
         def add_workflow(path):
             path = path.resolve()
             if path not in displayed_workflow_paths:
-                entries.addWidget(WorkflowEntry(path.name))
+                entry = WorkflowEntry(path.name)
+                entry.edit_button.clicked.connect(lambda: open_editor(path))
+                entries.addWidget(entry)
                 displayed_workflow_paths.add(path)
 
 
@@ -64,9 +70,11 @@ class WorkflowEntry(QGroupBox):
 
         self.enabled = QCheckBox(name)
         self.edit_button = QPushButton("Edit")
+        self.show_modules_button = QPushButton("Show Modules")
         self.remove_button = QPushButton("Remove")
 
         layout = QHBoxLayout(self)
         layout.addWidget(self.enabled, 1)
         layout.addWidget(self.edit_button)
+        layout.addWidget(self.show_modules_button)
         layout.addWidget(self.remove_button)

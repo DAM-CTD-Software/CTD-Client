@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QListWidget,
@@ -30,6 +31,7 @@ class Processing(QWidget):
 
         load_workflow_btn = QPushButton(self)
         load_workflow_btn.setText("Load an existing Workflow")
+        load_workflow_btn.clicked.connect(lambda: load_workflow())
         new_workflow_btn = QPushButton(self)
         new_workflow_btn.setText("Create a new Workflow")
         new_workflow_btn.clicked.connect(lambda: open_editor())
@@ -85,20 +87,49 @@ class Processing(QWidget):
             entry.deleteLater()
 
         def add_workflow(path):
+            is_toml = path.suffix.lower() == ".toml"
             path = path.resolve()
-            if path not in displayed_workflow_paths:
-                entry = WorkflowEntry(path.name)
+            if path in displayed_workflow_paths:
+                return
+            if is_toml and self._read_workflow_modules(path) is None:
+                return
+
+            entry = WorkflowEntry(path.name)
+            if is_toml:
                 entry.edit_button.clicked.connect(lambda: open_editor(path))
                 entry.show_modules_button.clicked.connect(
                     lambda: self.show_modules(path)
                 )
-                entry.remove_button.clicked.connect(
-                    lambda: remove_workflow(path, entry)
-                )
-                entries.addWidget(entry)
-                displayed_workflow_paths.add(path)
+            else:
+                entry.edit_button.hide()
+                entry.show_modules_button.hide()
+
+            entry.remove_button.clicked.connect(
+                lambda: remove_workflow(path, entry)
+            )
+            entries.addWidget(entry)
+            displayed_workflow_paths.add(path)
+
+        def load_workflow():
+            filename, _ = QFileDialog.getOpenFileName(
+                self,
+                "Load an existing workflow",
+                "",
+                "All Files (*);;TOML workflows (*.toml)",
+            )
+            if filename:
+                add_workflow(Path(filename))
 
     def show_modules(self, path):
+        modules = self._read_workflow_modules(path)
+        if modules is None:
+            return
+
+        dialog = ModulesDialog(list(modules), self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def _read_workflow_modules(self, path):
         try:
             with path.open("rb") as file:
                 modules = tomllib.load(file).get("modules", {})
@@ -106,11 +137,8 @@ class Processing(QWidget):
                 raise ValueError("The modules setting must be a TOML table.")
         except Exception as error:
             QMessageBox.warning(self, "Cannot read workflow", str(error))
-            return
-
-        dialog = ModulesDialog(list(modules), self)
-        dialog.exec()
-        dialog.deleteLater()
+            return None
+        return modules
 
 
 class RemoveWorkflow(QMessageBox):

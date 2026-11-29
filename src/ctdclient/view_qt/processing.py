@@ -1,5 +1,6 @@
 import tomllib
 from inspect import getdoc
+from pathlib import Path
 
 import gsw
 from ctdam.entry.gui import MainWindow as ModuleEditor
@@ -62,6 +63,27 @@ class Processing(QWidget):
             editor.resize(1000, 1000)
             editor.show()
 
+        def remove_workflow(path, entry):
+            popup = RemoveWorkflow(path, self)
+            choice = popup.exec()
+            popup.deleteLater()
+
+            if choice == QMessageBox.StandardButton.Yes:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError as error:
+                    QMessageBox.warning(
+                        self, "Cannot delete workflow", str(error)
+                    )
+                    return
+            elif choice != QMessageBox.StandardButton.No:
+                return
+
+            displayed_workflow_paths.remove(path)
+            entries.removeWidget(entry)
+            entry.hide()
+            entry.deleteLater()
+
         def add_workflow(path):
             path = path.resolve()
             if path not in displayed_workflow_paths:
@@ -69,6 +91,9 @@ class Processing(QWidget):
                 entry.edit_button.clicked.connect(lambda: open_editor(path))
                 entry.show_modules_button.clicked.connect(
                     lambda: self.show_modules(path)
+                )
+                entry.remove_button.clicked.connect(
+                    lambda: remove_workflow(path, entry)
                 )
                 entries.addWidget(entry)
                 displayed_workflow_paths.add(path)
@@ -86,6 +111,20 @@ class Processing(QWidget):
         dialog = ModulesDialog(list(modules), self)
         dialog.exec()
         dialog.deleteLater()
+
+
+class RemoveWorkflow(QMessageBox):
+    def __init__(self, path: Path, parent=None):
+        super().__init__(parent)
+        self.setIcon(QMessageBox.Icon.Question)
+        self.setText("Do you want to delete the source file too?")
+        self.setInformativeText(path.name)
+        self.setStandardButtons(
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No
+            | QMessageBox.StandardButton.Cancel
+        )
+        self.setDefaultButton(QMessageBox.StandardButton.Cancel)
 
 
 class ModulesDialog(QDialog):

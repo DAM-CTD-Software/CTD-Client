@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (
 
 
 class Settings(QWidget):
-    def __init__(self, parent=None):
+    """Group the settings controls."""
+
+    def __init__(self, parent=None) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
         measurement_settings = Measurement()
@@ -23,7 +25,9 @@ class Settings(QWidget):
 
 
 class Measurement(QGroupBox):
-    def __init__(self, parent=None):
+    """Provide fields for cast number, position alias, and bottle count."""
+
+    def __init__(self, parent=None) -> None:
         super().__init__("Measurement settings", parent)
         layout = QGridLayout(self)
 
@@ -46,10 +50,8 @@ class Measurement(QGroupBox):
 
 
 class Proccessing(QGroupBox):
-    def __init__(self, parent=None):
+    """Provide a section for processing preferences."""
+
+    def __init__(self, parent=None) -> None:
         super().__init__("Proccessing settings", parent)
         layout = QGridLayout(self)
-        self.auto_process = QCheckBox(
-            "Process automatically after every measurments"
-        )
-        layout.addWidget(self.auto_process)

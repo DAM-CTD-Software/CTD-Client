@@ -24,7 +24,9 @@ from PySide6.QtWidgets import (
 
 
 class Processing(QWidget):
-    def __init__(self, parent=None):
+    """Manage workflow entries and open the workflow editor."""
+
+    def __init__(self, parent=None) -> None:
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
@@ -50,13 +52,12 @@ class Processing(QWidget):
         # only unique paths to avoid duplications
         displayed_workflow_paths = set()
 
-        def open_editor(file_path=None):
+        def open_editor(file_path: Path | None = None) -> None:
             editor = ModuleEditor()
             editor.setParent(self, Qt.WindowType.Window)
             editor.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             editor.workflow_saved.connect(add_workflow)
             if file_path is not None:
-                # The new editor's startup document has no user edits.
                 editor.current_toml_document = None
                 editor.load_toml(file_path=file_path)
                 if editor.current_toml_document is None:
@@ -65,7 +66,7 @@ class Processing(QWidget):
             editor.resize(1000, 1000)
             editor.show()
 
-        def remove_workflow(path, entry):
+        def remove_workflow(path: Path, entry: WorkflowEntry) -> None:
             popup = RemoveWorkflow(path, self)
             choice = popup.exec()
             popup.deleteLater()
@@ -86,7 +87,7 @@ class Processing(QWidget):
             entry.hide()
             entry.deleteLater()
 
-        def add_workflow(path):
+        def add_workflow(path: Path) -> None:
             is_toml = path.suffix.lower() == ".toml"
             path = path.resolve()
             if path in displayed_workflow_paths:
@@ -110,7 +111,7 @@ class Processing(QWidget):
             entries.addWidget(entry)
             displayed_workflow_paths.add(path)
 
-        def load_workflow():
+        def load_workflow() -> None:
             filename, _ = QFileDialog.getOpenFileName(
                 self,
                 "Load an existing workflow",
@@ -120,7 +121,7 @@ class Processing(QWidget):
             if filename:
                 add_workflow(Path(filename))
 
-    def show_modules(self, path):
+    def show_modules(self, path: Path) -> None:
         modules = self._read_workflow_modules(path)
         if modules is None:
             return
@@ -129,7 +130,8 @@ class Processing(QWidget):
         dialog.exec()
         dialog.deleteLater()
 
-    def _read_workflow_modules(self, path):
+    def _read_workflow_modules(self, path: Path) -> dict[str, object] | None:
+        """Read the module table or return None after warning."""
         try:
             with path.open("rb") as file:
                 modules = tomllib.load(file).get("modules", {})
@@ -142,7 +144,9 @@ class Processing(QWidget):
 
 
 class RemoveWorkflow(QMessageBox):
-    def __init__(self, path: Path, parent=None):
+    """Ask whether removing a workflow should also delete its file."""
+
+    def __init__(self, path: Path, parent=None) -> None:
         super().__init__(parent)
         self.setIcon(QMessageBox.Icon.Question)
         self.setText("Do you want to delete the source file too?")
@@ -156,8 +160,9 @@ class RemoveWorkflow(QMessageBox):
 
 
 class ModulesDialog(QDialog):
-    # still mising custom parameters and parameters right now it shows on description.
-    def __init__(self, module_names: list[str], parent=None):
+    """List workflow modules and describe the selected module."""
+
+    def __init__(self, module_names: list[str], parent=None) -> None:
         super().__init__(parent)
         self.resize(800, 500)
         layout = QVBoxLayout(self)
@@ -175,16 +180,16 @@ class ModulesDialog(QDialog):
 
         module_list.currentTextChanged.connect(self.show_description)
 
-    def show_description(self, name):
+    def show_description(self, name: str) -> None:
         module = proc_name_mapper.get(name.lower()) or getattr(gsw, name, None)
         text = getdoc(module) if callable(module) else None
         self.description.setPlainText(f"{name}\n\n{text}")
 
 
 class WorkflowEntry(QGroupBox):
-    "Represents an Entry of a proccessing workflow"
+    """Display the controls for one workflow in the Processing tab."""
 
-    def __init__(self, name: str, parent=None):
+    def __init__(self, name: str, parent=None) -> None:
         super().__init__(parent)
 
         self.enabled = QCheckBox(name)

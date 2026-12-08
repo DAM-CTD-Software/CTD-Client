@@ -114,16 +114,12 @@ class ConfigurationFile:
     def set_config(self, ctd_type: str):
         self.data["last_platform"] = self.last_platform
         self.data["operators"] = self.operators
-        self.data[ctd_type]["paths"]["seasave_psa"] = str(self.seasave_psa)
-        self.data[ctd_type]["paths"]["output_directory"] = str(
-            self.output_directory
-        )
-        self.data[ctd_type]["paths"]["xmlcon"] = str(self.xmlcon)
-        self.data[ctd_type]["memory"]["last_cast"] = self.last_cast
-        self.data[ctd_type]["memory"]["last_filename"] = str(
-            self.last_filename
-        )
-        self.data[ctd_type]["memory"]["last_processing_files"] = [
+        self.data[ctd_type]["seasave_psa"] = str(self.seasave_psa)
+        self.data[ctd_type]["output_directory"] = str(self.output_directory)
+        self.data[ctd_type]["xmlcon"] = str(self.xmlcon)
+        self.data[ctd_type]["last_cast"] = self.last_cast
+        self.data[ctd_type]["last_filename"] = str(self.last_filename)
+        self.data[ctd_type]["last_processing_files"] = [
             str(file) for file in self.last_processing_files
         ]
 

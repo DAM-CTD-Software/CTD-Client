@@ -1,7 +1,7 @@
 """Main window for the Qt interface."""
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QTabWidget
+from PySide6.QtWidgets import QScrollArea, QTabWidget
 
 from ctdclient import __version__
 from ctdclient.view_qt.measurements import Measurements
@@ -27,7 +27,10 @@ class MainWindow(QTabWidget):
         self.processing_window = Processing()
         self.addTab(self.processing_window, "Processing")
         self.settings_window = Settings()
-        self.addTab(self.settings_window, "Settings")
+        self.settings_scroll = QScrollArea()
+        self.settings_scroll.setWidgetResizable(True)
+        self.settings_scroll.setWidget(self.settings_window)
+        self.addTab(self.settings_scroll, "Settings")
         self.resize(self.BASE_SIZE)
 
     def resizeEvent(self, event):

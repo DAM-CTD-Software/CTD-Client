@@ -81,7 +81,6 @@ html_title = ""
 
 [ctd]
 
-[ctd.paths]
 # the configuration file of the Seasave software
 seasave_psa = "."
 # the path were the raw data files will be stored at
@@ -91,7 +90,6 @@ xmlcon = "."
 # the number of water bottles currently installed on the CTD rosette
 number_of_bottles = 13
 
-[ctd.memory]
 last_cast = 0
 last_filename = "."
 last_processing_files = [""]

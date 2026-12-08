@@ -90,26 +90,22 @@ class ConfigurationFile:
         try:
             self.ctd_info: dict = self.data[ctd_type]
             assert isinstance(self.ctd_info, dict)
-            self.seasave_psa: Path = Path(
-                self.data[ctd_type]["paths"]["seasave_psa"]
-            )
+            self.seasave_psa: Path = Path(self.data[ctd_type]["seasave_psa"])
             self.output_directory: Path = Path(
-                self.data[ctd_type]["paths"]["output_directory"]
+                self.data[ctd_type]["output_directory"]
             )
-            self.xmlcon: Path = Path(self.data[ctd_type]["paths"]["xmlcon"])
-            self.number_of_bottles: int = self.data[ctd_type]["paths"][
+            self.xmlcon: Path = Path(self.data[ctd_type]["xmlcon"])
+            self.number_of_bottles: int = self.data[ctd_type][
                 "number_of_bottles"
             ]
             assert isinstance(self.number_of_bottles, int)
-            self.last_cast: int = self.data[ctd_type]["memory"]["last_cast"]
+            self.last_cast: int = self.data[ctd_type]["last_cast"]
             self.last_filename: Path = Path(
-                self.data[ctd_type]["memory"]["last_filename"]
+                self.data[ctd_type]["last_filename"]
             )
             self.last_processing_files: list[str] = [
                 Path(file).name
-                for file in self.data[ctd_type]["memory"][
-                    "last_processing_files"
-                ]
+                for file in self.data[ctd_type]["last_processing_files"]
             ]
         except (NonExistentKey, EmptyKeyError, KeyAlreadyPresent) as error:
             logger.error(f"Mistake in update: {error}")

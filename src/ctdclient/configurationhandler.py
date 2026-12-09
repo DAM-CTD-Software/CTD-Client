@@ -111,6 +111,13 @@ class ConfigurationFile:
             logger.error(f"Mistake in update: {error}")
             sys.exit(1)
 
+    def save_setting(self, section: str, key: str, value: bool | str) -> None:
+        """Update a setting and persist the current TOML document."""
+        self.data[section][key] = value
+        if section == self.last_platform.lower():
+            self.read_ctd_config(section)
+        self.write(use_internal_values=False)
+
     def set_config(self, ctd_type: str):
         self.data["last_platform"] = self.last_platform
         self.data["operators"] = self.operators

@@ -1,25 +1,39 @@
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import QCheckBox, QLineEdit
+
 from ctdclient.configurationhandler import ConfigurationFile
-from ctdclient.controller.Controller import Controller
-from ctdclient.view.configuration import ConfigurationView
-from ctdclient.view.measurement import MeasurementView
+from ctdclient.view_qt.mainWindow import MainWindow
 
 
-class ConfigurationController(Controller):
-    def __init__(
-        self,
-        *args,
-        measurementview: MeasurementView,
-        **kwargs,
-    ):
-        super().__init__(*args, **kwargs)
+class ConfigurationController(QObject):
+    def __init__(self, config: ConfigurationFile, window: MainWindow):
+        super().__init__(window)
+        self.config = config
 
-        self.model: ConfigurationFile
-        self.view: ConfigurationView
-        self.measurementview = measurementview
+        self._bind_checkbox(
+            window.measurements_window.autoproccess,
+            "processing",
+            "auto_process",
+        )
 
-        # set callbacks
-        self.view.base_settings.add_callback("save", self.save_configuration)
+        self._bind_line_edit(
+            window.settings_window.measurement_settings.seasave_psa_edit,
+            "ctd",
+            "seasave_psa",
+        )
 
-    def save_configuration(self):
-        self.measurementview.info_frame.initialize()
-        self.configuration.read_config()
+    def _bind_checkbox(
+        self, checkbox: QCheckBox, section: str, key: str
+    ) -> None:
+        checkbox.setChecked(self.config[section][key])
+        checkbox.toggled.connect(
+            lambda checked: self.config.save_setting(section, key, checked)
+        )
+
+    def _bind_line_edit(
+        self, line_edit: QLineEdit, section: str, key: str
+    ) -> None:
+        line_edit.setText(self.config[section][key])
+        line_edit.textChanged.connect(
+            lambda text: self.config.save_setting(section, key, text)
+        )

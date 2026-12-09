@@ -32,8 +32,8 @@ class MainController:
         self.config_view = ConfigurationView(root_window)
         self.processing_view = ProcessingView(root_window)
         self.nrt_control_view = NRTControlFrame(root_window)
-        self.about_view = AboutView(root_window)
         self.plotting_view = PlottingFrame(root_window)
+        self.about_view = AboutView(root_window)
 
         self.mainwindow = MainWindow(
             parent=root_window,

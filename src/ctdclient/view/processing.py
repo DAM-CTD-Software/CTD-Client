@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 import tkinter as tk
 import tkinter.font as tkFont
 from pathlib import Path
@@ -9,9 +8,8 @@ from tkinter import filedialog as fd
 from typing import Callable
 
 import customtkinter as ctk
-from ctdam.entry.gui.procedure_config_view import ProcedureConfigView
 
-from ctdclient.definitions import CONFIG_PATH, ICON_PATH, config
+from ctdclient.definitions import config
 from ctdclient.model.processing import ProcessingConfig, ProcessingProcedure
 from ctdclient.utils import call_editor
 from ctdclient.view.ctkframe import CtkFrame
@@ -84,7 +82,7 @@ class ProcessingView(ViewMixin, CtkFrame):
         new_processing = ctk.CTkButton(
             self,
             text="Create new processing workflow",
-            command=self.open_template,
+            command=self.create_workflow,
         )
         new_processing.grid(
             row=row + 4,
@@ -96,6 +94,14 @@ class ProcessingView(ViewMixin, CtkFrame):
         for index, processing in enumerate(processing_list, start=row + 5):
             self.create_processing_entry(processing, index)
             row = index
+
+    def create_workflow(self):
+        dialog = ctk.CTkInputDialog(
+            text="Workflow name:", title="New processing workflow"
+        )
+        name = dialog.get_input()
+        if name and name.strip():
+            self.callbacks["new_processing"](name.strip())
 
     def settings_entry(self, parent_frame, key, value, row):
         frame = ctk.CTkFrame(parent_frame, fg_color="transparent")
@@ -171,11 +177,6 @@ class ProcessingView(ViewMixin, CtkFrame):
     def toggle_auto_process(self, new_value: str):
         self.callbacks["update_auto_process"](new_value)
 
-    def open_template(self):
-        template = self.callbacks["new_processing"]()
-        if template:
-            self.open_config(template)
-
     def create_processing_entry(
         self, processing_workflow: ProcessingConfig, row: int
     ):
@@ -205,8 +206,9 @@ class ProcessingView(ViewMixin, CtkFrame):
         if isinstance(processing_workflow, ProcessingProcedure):
 
             def toggle_entry():
-                global hidden
-                if hidden:
+                if info.winfo_ismapped():
+                    info.grid_remove()
+                else:
                     info.grid(
                         row=1,
                         column=0,
@@ -214,17 +216,11 @@ class ProcessingView(ViewMixin, CtkFrame):
                         pady=self.pady,
                         sticky="w",
                     )
-                else:
-                    info.grid_remove()
-                hidden = not hidden
-
-            global hidden
-            hidden = True
 
             info_toggle = ctk.CTkButton(
                 frame,
                 text="show/hide modules",
-                command=lambda: toggle_entry(),
+                command=toggle_entry,
             )
             info_toggle.grid(row=0, column=2, padx=self.padx, pady=self.pady)
 
@@ -234,12 +230,14 @@ class ProcessingView(ViewMixin, CtkFrame):
             )
             self.display_modules(info, processing_workflow)
 
-            config = ctk.CTkButton(
+            edit = ctk.CTkButton(
                 frame,
-                text="edit/details",
-                command=lambda: self.open_config(processing_workflow),
+                text="edit",
+                command=lambda: self.callbacks["edit_processing"](
+                    processing_workflow
+                ),
             )
-            config.grid(row=0, column=3, padx=self.padx, pady=self.pady)
+            edit.grid(row=0, column=3, padx=self.padx, pady=self.pady)
 
         else:
             open_editor = ctk.CTkButton(
@@ -265,40 +263,3 @@ class ProcessingView(ViewMixin, CtkFrame):
     ):
         for index, module in enumerate(processing_workflow.modules.keys()):
             ctk.CTkLabel(frame, text=module).grid(row=index, column=0)
-
-    def open_config(self, processing_workflow: ProcessingConfig):
-        config_window = ctk.CTkToplevel(self)
-
-        editor = ProcedureConfigView(
-            master=config_window,
-            config_file=processing_workflow.path_to_config,
-            possible_parameters=[
-                "psa_directory",
-                "output_dir",
-            ],
-            title_size=35,
-            default_dir_to_save_in=CONFIG_PATH,
-        )
-        editor.grid(
-            row=0,
-            column=0,
-            sticky="nswe",
-            padx=self.padx,
-            pady=self.pady,
-        )
-
-        editor.bind(
-            "<Destroy>",
-            command=lambda e: self.callbacks["update_processing_workflows"](),
-        )
-        config_window.title(
-            f"Configuration of processing workflow {processing_workflow.name}"
-        )
-        if sys.platform.startswith("win"):
-            config_window.after(
-                200, lambda: config_window.iconbitmap(ICON_PATH)
-            )
-        config_window.grid_rowconfigure(0, weight=1)
-        config_window.grid_columnconfigure(0, weight=1)
-        config_window.geometry("700x850")
-        config_window.grab_set()

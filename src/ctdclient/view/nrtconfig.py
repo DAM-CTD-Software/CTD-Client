@@ -3,9 +3,9 @@ from pathlib import Path
 from tkinter import ttk
 
 import customtkinter as ctk
-from ctdam.entry.gui.toml_editor import TomlEditor
 
 from ctdclient.definitions import CONFIG_PATH
+from ctdclient.toml_editor_old import TomlEditor
 from ctdclient.view.View import ViewMixin
 
 

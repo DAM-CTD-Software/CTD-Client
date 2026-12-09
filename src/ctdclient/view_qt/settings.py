@@ -24,13 +24,13 @@ class Settings(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        measurement_settings = Measurement()
-        proccessing_settings = Proccessing()
-        expert_settings = Expert()
+        self.measurement_settings = Measurement()
+        self.proccessing_settings = Proccessing()
+        self.expert_settings = Expert()
 
-        layout.addWidget(measurement_settings)
-        layout.addWidget(proccessing_settings)
-        layout.addWidget(expert_settings)
+        layout.addWidget(self.measurement_settings)
+        layout.addWidget(self.proccessing_settings)
+        layout.addWidget(self.expert_settings)
         layout.addStretch()
 
 

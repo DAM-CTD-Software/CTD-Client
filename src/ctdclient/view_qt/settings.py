@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QCheckBox,
@@ -5,6 +6,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QGridLayout,
     QGroupBox,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
@@ -24,14 +26,96 @@ class Settings(QWidget):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
+        self.profile_settings = Profile()
         self.measurement_settings = Measurement()
         self.proccessing_settings = Proccessing()
         self.expert_settings = Expert()
 
+        layout.addWidget(self.profile_settings)
         layout.addWidget(self.measurement_settings)
         layout.addWidget(self.proccessing_settings)
         layout.addWidget(self.expert_settings)
         layout.addStretch()
+
+
+class Profile(QGroupBox):
+    def __init__(self, parent=None):
+        super().__init__("Profile settings", parent)
+        layout = QGridLayout(self)
+
+        self.select_profile_label = QLabel("Select Profile")
+        self.profile_combo_box = QComboBox()
+        self.profile_delete_btn = QPushButton("Delete")
+        self.profile_delete_btn.setToolTip(
+            "Delete the currently selected Profile. This action cannot be reversed. Procceed with caution."
+        )
+        self.profile_delete_btn.clicked.connect(lambda: delete_profile(self))
+        self.create_profile_label = QLabel("Create Profile")
+        self.create_profile_edit = QLineEdit()
+        self.create_profile_btn = QPushButton("Create")
+        self.create_profile_btn.clicked.connect(lambda: create_profile(self))
+        self.important_notice_label = QLabel(
+            "Important: profile name will be injected into the naming of the proccesing files"
+        )
+
+        layout.addWidget(self.select_profile_label, 0, 0)
+        layout.addWidget(self.profile_combo_box, 0, 1)
+        layout.addWidget(self.profile_delete_btn, 0, 2)
+        layout.addWidget(self.create_profile_label, 1, 0)
+        layout.addWidget(self.create_profile_edit, 1, 1)
+        layout.addWidget(self.create_profile_btn, 1, 2)
+        layout.addWidget(self.important_notice_label, 2, 0, 1, 3)
+
+        def create_profile(self):
+            profile = self.create_profile_edit.text()
+            # creates a a str list of all exisiting profiles
+            exisiting_profiles = [
+                self.profile_combo_box.itemText(i)
+                for i in range(self.profile_combo_box.count())
+            ]
+
+            if profile.strip() == "":
+                QMessageBox.warning(
+                    self,
+                    "Cannot create Profile",
+                    "Cannot create an empty space profile",
+                )
+            elif profile.strip() in exisiting_profiles:
+                QMessageBox.warning(
+                    self,
+                    "Cannot create Profile",
+                    "Profile with this name already exists",
+                )
+            else:
+                QMessageBox.information(
+                    self, "Profile created", "Profile added successfully"
+                )
+                self.profile_combo_box.addItem(profile.strip())
+
+        def delete_profile(self):
+            current_item_index = self.profile_combo_box.currentIndex()
+            current_item_text = self.profile_combo_box.currentText()
+            item_count = self.profile_combo_box.count()
+
+            if item_count <= 1:
+                QMessageBox.warning(
+                    self,
+                    "Cannot delete Profile",
+                    "Profile deletion isnt Available when there is only one Profile",
+                )
+                return
+            elif (
+                1 < self.profile_combo_box.count() and 0 <= current_item_index
+            ):
+                answer = QMessageBox.critical(
+                    self,
+                    f"Delete {current_item_text}?",
+                    f"Are you sure you want to delete {current_item_text}?\nThis action can NOT be undone.",
+                    buttons=QMessageBox.StandardButton.Yes
+                    | QMessageBox.StandardButton.Cancel,
+                )
+                if answer == QMessageBox.StandardButton.Yes:
+                    self.profile_combo_box.removeItem(current_item_index)
 
 
 class Measurement(QGroupBox):

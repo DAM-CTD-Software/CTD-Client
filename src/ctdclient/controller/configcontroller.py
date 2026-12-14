@@ -1,8 +1,12 @@
-from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QCheckBox, QLineEdit
+from math import isfinite
+
+from PySide6.QtCore import QObject, QSignalBlocker
+from PySide6.QtWidgets import QCheckBox, QComboBox, QLineEdit, QSpinBox
 
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view_qt.mainWindow import MainWindow
+from ctdclient.view_qt.measurements import BottleDepths
+from ctdclient.view_qt.settings import Measurement
 
 
 class ConfigurationController(QObject):
@@ -10,17 +14,79 @@ class ConfigurationController(QObject):
         super().__init__(window)
         self.config = config
 
-        self._bind_checkbox(
-            window.measurements_window.autoproccess,
-            "measurement",
-            "auto_process",
+        # Measurement tab
+        tab = window.measurements_window
+        checkboxes = {
+            "auto_start": tab.autostart,
+            "auto_process": tab.autoproccess,
+        }
+        for key, checkbox in checkboxes.items():
+            self._bind_checkbox(checkbox, "measurement", key)
+
+        tab.last_filename.setText(
+            config.get_section("measurement.state")["last_filename"] or "--"
         )
 
-        self._bind_line_edit(
-            window.settings_window.measurement_settings.seasave_psa_edit,
-            "settings.measurement",
-            "seasave_psa",
+        # ----------------Settings tab---------------------------
+        # -------------Measurement section-----------------------
+        measurement = window.settings_window.measurement_settings
+        section = "settings.measurement"
+        self._bind_operators(measurement, tab.operator)
+
+        line_edits = {
+            "seasave_psa": measurement.seasave_psa_edit,
+            "output_directory": measurement.output_dir_edit,
+            "xmlcon": measurement.xmlcon_edit,
+            "position_alias_override": measurement.pos_alias_override,
+        }
+        for key, widget in line_edits.items():
+            self._bind_line_edit(widget, section, key)
+
+        spinboxes = {
+            "bottle_count": measurement.bottles_edit,
+            "cast_number": measurement.cast_number,
+        }
+        for key, spinbox in spinboxes.items():
+            self._bind_spinbox(spinbox, section, key)
+
+    def _bind_operators(self, settings: Measurement, combo: QComboBox) -> None:
+        operators = settings.operators
+        operators.addItems(
+            self.config.get_section("settings.measurement")["operator_names"]
         )
+        combo.setModel(operators.model())
+        selected = self.config["measurement"]["selected_operator"]
+        combo.setCurrentIndex(combo.findText(selected))
+        combo.currentTextChanged.connect(
+            lambda text: self.config.save_setting(
+                "measurement", "selected_operator", text
+            )
+        )
+
+        def save_names() -> None:
+            names = [operators.itemText(i) for i in range(operators.count())]
+            self.config.save_setting(
+                "settings.measurement", "operator_names", names
+            )
+
+        def add_operator() -> None:
+            name = settings.operator_edit.text().strip()
+            if name and operators.findText(name) == -1:
+                operators.addItem(name)
+                settings.operator_edit.clear()
+                save_names()
+
+        def delete_operator() -> None:
+            index = operators.currentIndex()
+            if index < 0:
+                return
+            if index == combo.currentIndex():
+                combo.setCurrentIndex(-1)
+            operators.removeItem(index)
+            save_names()
+
+        settings.add_operator_btn.clicked.connect(add_operator)
+        settings.delete_operator_btn.clicked.connect(delete_operator)
 
     def _bind_checkbox(
         self, checkbox: QCheckBox, section: str, key: str
@@ -36,4 +102,10 @@ class ConfigurationController(QObject):
         line_edit.setText(self.config.get_section(section)[key])
         line_edit.textChanged.connect(
             lambda text: self.config.save_setting(section, key, text)
+        )
+
+    def _bind_spinbox(self, spinbox: QSpinBox, section: str, key: str) -> None:
+        spinbox.setValue(self.config.get_section(section)[key])
+        spinbox.valueChanged.connect(
+            lambda value: self.config.save_setting(section, key, value)
         )

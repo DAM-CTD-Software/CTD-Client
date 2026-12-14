@@ -18,17 +18,18 @@ def test_dict_difference_generation():
     assert one["d"] == 4
 
 
-def test_config_file_difference():
+def test_config_file_difference(tmp_path: Path):
     # create dummy config that will be deleted after the test
-    dummy_config = Path("test_ctdclient.toml")
+    dummy_config = tmp_path / "test_ctdclient.toml"
     shutil.copyfile(config_template, dummy_config)
     new = TOMLFile(dummy_config).read()
-    new.pop("email")
-    new["base"].pop("processing_exes")
+    new.pop("processing")
+    new["settings"]["measurement"].pop("bottle_count")
     with open(dummy_config, "w") as file:
         file.write(tomlkit.dumps(new).replace("\r", ""))
     updated = create_new_config_file(dummy_config, config_template)
-    assert "email" in list(updated.keys())
+    assert "processing" in updated
+    assert "bottle_count" in updated["settings"]["measurement"]
     try:
         ConfigurationFile(dummy_config)
     except InvalidConfigFile:

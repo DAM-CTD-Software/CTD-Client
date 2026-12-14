@@ -1,15 +1,12 @@
-import tomllib
 from inspect import getdoc
 from pathlib import Path
 
 import gsw
-from ctdam.entry.gui import MainWindow as ModuleEditor
 from ctdam.proc.modules import proc_name_mapper
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
-    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QListWidget,
@@ -24,123 +21,28 @@ from PySide6.QtWidgets import (
 
 
 class Processing(QWidget):
-    """Manage workflow entries and open the workflow editor."""
+    """Display the workflow controls and entries."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
 
-        load_workflow_btn = QPushButton(self)
-        load_workflow_btn.setText("Load an existing Workflow")
-        load_workflow_btn.clicked.connect(lambda: load_workflow())
-        new_workflow_btn = QPushButton(self)
-        new_workflow_btn.setText("Create a new Workflow")
-        new_workflow_btn.clicked.connect(lambda: open_editor())
+        self.load_workflow_btn = QPushButton(self)
+        self.load_workflow_btn.setText("Load an existing Workflow")
+        self.new_workflow_btn = QPushButton(self)
+        self.new_workflow_btn.setText("Create a new Workflow")
         scrollable_area = QScrollArea()
         scrollable_area.setWidgetResizable(True)
         container = QWidget()
-        entries = QVBoxLayout(container)
-        entries.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.entries = QVBoxLayout(container)
+        self.entries.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         scrollable_area.setWidget(container)
 
-        layout.addWidget(load_workflow_btn)
-        layout.addWidget(new_workflow_btn)
+        layout.addWidget(self.load_workflow_btn)
+        layout.addWidget(self.new_workflow_btn)
         layout.addWidget(scrollable_area)
-
-        # only unique paths to avoid duplications
-        displayed_workflow_paths = set()
-
-        def open_editor(file_path: Path | None = None) -> None:
-            editor = ModuleEditor()
-            editor.setParent(self, Qt.WindowType.Window)
-            editor.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-            editor.workflow_saved.connect(add_workflow)
-            if file_path is not None:
-                editor.current_toml_document = None
-                editor.load_toml(file_path=file_path)
-                if editor.current_toml_document is None:
-                    editor.deleteLater()
-                    return
-            editor.resize(1000, 1000)
-            editor.show()
-
-        def remove_workflow(path: Path, entry: WorkflowEntry) -> None:
-            popup = RemoveWorkflow(path, self)
-            choice = popup.exec()
-            popup.deleteLater()
-
-            if choice == QMessageBox.StandardButton.Yes:
-                try:
-                    path.unlink(missing_ok=True)
-                except OSError as error:
-                    QMessageBox.warning(
-                        self, "Cannot delete workflow", str(error)
-                    )
-                    return
-            elif choice != QMessageBox.StandardButton.No:
-                return
-
-            displayed_workflow_paths.remove(path)
-            entries.removeWidget(entry)
-            entry.hide()
-            entry.deleteLater()
-
-        def add_workflow(path: Path) -> None:
-            is_toml = path.suffix.lower() == ".toml"
-            path = path.resolve()
-            if path in displayed_workflow_paths:
-                return
-            if is_toml and self._read_workflow_modules(path) is None:
-                return
-
-            entry = WorkflowEntry(path.name)
-            if is_toml:
-                entry.edit_button.clicked.connect(lambda: open_editor(path))
-                entry.show_modules_button.clicked.connect(
-                    lambda: self.show_modules(path)
-                )
-            else:
-                entry.edit_button.hide()
-                entry.show_modules_button.hide()
-
-            entry.remove_button.clicked.connect(
-                lambda: remove_workflow(path, entry)
-            )
-            entries.addWidget(entry)
-            displayed_workflow_paths.add(path)
-
-        def load_workflow() -> None:
-            filename, _ = QFileDialog.getOpenFileName(
-                self,
-                "Load an existing workflow",
-                "",
-                "All Files (*);;TOML workflows (*.toml)",
-            )
-            if filename:
-                add_workflow(Path(filename))
-
-    def show_modules(self, path: Path) -> None:
-        modules = self._read_workflow_modules(path)
-        if modules is None:
-            return
-
-        dialog = ModulesDialog(list(modules), self)
-        dialog.exec()
-        dialog.deleteLater()
-
-    def _read_workflow_modules(self, path: Path) -> dict[str, object] | None:
-        """Read the module table or return None after warning."""
-        try:
-            with path.open("rb") as file:
-                modules = tomllib.load(file).get("modules", {})
-            if not isinstance(modules, dict):
-                raise ValueError("The modules setting must be a TOML table.")
-        except Exception as error:
-            QMessageBox.warning(self, "Cannot read workflow", str(error))
-            return None
-        return modules
 
 
 class RemoveWorkflow(QMessageBox):

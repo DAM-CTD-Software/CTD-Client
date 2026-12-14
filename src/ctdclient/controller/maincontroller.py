@@ -1,5 +1,6 @@
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.controller.configcontroller import ConfigurationController
+from ctdclient.controller.processingcontroller import ProcessingController
 from ctdclient.view_qt.mainWindow import MainWindow
 
 
@@ -10,4 +11,7 @@ class MainController:
         self.mainwindow = MainWindow()
         self.config_controller = ConfigurationController(
             config, self.mainwindow
+        )
+        self.processing_controller = ProcessingController(
+            self.mainwindow.processing_window
         )

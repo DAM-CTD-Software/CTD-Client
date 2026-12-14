@@ -48,7 +48,6 @@ class Measurements(QWidget):
         controls.addWidget(self.last_filename, 1, 1)
 
         self.operator = QComboBox()
-        self.operator.setEditable(True)
         controls.addWidget(QLabel("Operator"), 2, 0)
         controls.addWidget(self.operator, 2, 1)
 
@@ -148,7 +147,7 @@ class BottleDepths(QGroupBox):
     def __init__(self, bottle_count: int):
         super().__init__("Bottle depths (m)")
         layout = QVBoxLayout(self)
-        self.table = QTableWidget(bottle_count, 2)
+        self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Bottle", "Depth (m)"])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setSectionResizeMode(
@@ -166,7 +165,13 @@ class BottleDepths(QGroupBox):
     }
 """)
 
-        for row in range(bottle_count):
+        layout.addWidget(self.table)
+        self.set_bottle_count(bottle_count)
+
+    def set_bottle_count(self, bottle_count: int) -> None:
+        first_new_row = self.table.rowCount()
+        self.table.setRowCount(bottle_count)
+        for row in range(first_new_row, bottle_count):
             bottle = QTableWidgetItem(f"{row + 1}")
             bottle.setFlags(Qt.ItemFlag.NoItemFlags)
             bottle.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -179,5 +184,3 @@ class BottleDepths(QGroupBox):
             )
             empty_entry.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row, 1, empty_entry)
-
-        layout.addWidget(self.table)

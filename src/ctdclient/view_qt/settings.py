@@ -162,7 +162,13 @@ class Measurement(QGroupBox):
         self.pos_alias_override = QLineEdit()
 
         self.bottles_label = QLabel("Set Bottles count")
-        self.bottles_edit = QLineEdit()
+        self.bottles_edit = QSpinBox()
+        self.bottles_edit.setRange(0, 999999)
+
+        self.operators = QComboBox()
+        self.delete_operator_btn = QPushButton("Delete")
+        self.operator_edit = QLineEdit(placeholderText="Operator name")
+        self.add_operator_btn = QPushButton("Add")
 
         layout.addWidget(self.seasave_psa_label, 0, 0)
         layout.addWidget(self.seasave_psa_edit, 0, 1)
@@ -179,6 +185,11 @@ class Measurement(QGroupBox):
         layout.addWidget(self.cast_number, 4, 1)
         layout.addWidget(self.override_pos_alias_label, 5, 0)
         layout.addWidget(self.pos_alias_override, 5, 1)
+        layout.addWidget(QLabel("Operators"), 6, 0)
+        layout.addWidget(self.operators, 6, 1)
+        layout.addWidget(self.delete_operator_btn, 6, 2)
+        layout.addWidget(self.operator_edit, 7, 1)
+        layout.addWidget(self.add_operator_btn, 7, 2)
 
 
 class Proccessing(QGroupBox):

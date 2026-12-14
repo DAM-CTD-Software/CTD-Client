@@ -47,11 +47,6 @@ cast_number = 1
 
 
 [settings.processing]
-# The directory containing the Sea-Bird processing executables.
-processing_exes = 'C:\Program Files (x86)\Sea-Bird\SBEDataProcessing-Win32'
-# Directory for saving a copy of the workflow used to process a cast.
-# Leave empty to skip saving the processing fingerprint.
-generate_processing_fingerprint = ""
 # Directory for collecting processing files in separate folders by file type.
 # Leave empty to disable the extra copies.
 file_type_dir = ""

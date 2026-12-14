@@ -139,6 +139,9 @@ class Measurement(QGroupBox):
         )
 
         self.output_dir_label = QLabel("Select output directory")
+        self.output_dir_label.setToolTip(
+            "Select the directory where SeaSave saves raw measurement files."
+        )
         self.output_dir_edit = QLineEdit(placeholderText="Select a directory…")
         self.output_dir_path = QPushButton("Browse")
         self.output_dir_path.clicked.connect(
@@ -198,6 +201,16 @@ class Proccessing(QGroupBox):
     def __init__(self, parent=None) -> None:
         super().__init__("Proccessing settings", parent)
         layout = QGridLayout(self)
+        self.proccessing_output_label = QLabel("Processing file archive")
+        self.proccessing_output_label.setToolTip(
+            "Save additional copies of all files used or generated during processing, organized into separate folders by file type. Leave empty to disable archiving."
+        )
+        self.proccessing_output_edit = QLineEdit()
+        self.proccessing_output_browse = QPushButton("browse")
+
+        layout.addWidget(self.proccessing_output_label, 0, 0)
+        layout.addWidget(self.proccessing_output_edit, 0, 1)
+        layout.addWidget(self.proccessing_output_browse, 0, 2)
 
 
 class Expert(QGroupBox):

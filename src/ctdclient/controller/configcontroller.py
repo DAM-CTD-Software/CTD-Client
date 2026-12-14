@@ -49,6 +49,35 @@ class ConfigurationController(QObject):
         for key, spinbox in spinboxes.items():
             self._bind_spinbox(spinbox, section, key)
 
+        # ------------------Proccessing section----------------
+        self._bind_line_edit(
+            window.settings_window.proccessing_settings.proccessing_output_edit,
+            "settings.processing",
+            "file_type_dir",
+        )
+
+    def _bind_checkbox(
+        self, checkbox: QCheckBox, section: str, key: str
+    ) -> None:
+        checkbox.setChecked(self.config.get_section(section)[key])
+        checkbox.toggled.connect(
+            lambda checked: self.config.save_setting(section, key, checked)
+        )
+
+    def _bind_line_edit(
+        self, line_edit: QLineEdit, section: str, key: str
+    ) -> None:
+        line_edit.setText(self.config.get_section(section)[key])
+        line_edit.textChanged.connect(
+            lambda text: self.config.save_setting(section, key, text)
+        )
+
+    def _bind_spinbox(self, spinbox: QSpinBox, section: str, key: str) -> None:
+        spinbox.setValue(self.config.get_section(section)[key])
+        spinbox.valueChanged.connect(
+            lambda value: self.config.save_setting(section, key, value)
+        )
+
     def _bind_operators(self, settings: Measurement, combo: QComboBox) -> None:
         operators = settings.operators
         operators.addItems(
@@ -87,25 +116,3 @@ class ConfigurationController(QObject):
 
         settings.add_operator_btn.clicked.connect(add_operator)
         settings.delete_operator_btn.clicked.connect(delete_operator)
-
-    def _bind_checkbox(
-        self, checkbox: QCheckBox, section: str, key: str
-    ) -> None:
-        checkbox.setChecked(self.config.get_section(section)[key])
-        checkbox.toggled.connect(
-            lambda checked: self.config.save_setting(section, key, checked)
-        )
-
-    def _bind_line_edit(
-        self, line_edit: QLineEdit, section: str, key: str
-    ) -> None:
-        line_edit.setText(self.config.get_section(section)[key])
-        line_edit.textChanged.connect(
-            lambda text: self.config.save_setting(section, key, text)
-        )
-
-    def _bind_spinbox(self, spinbox: QSpinBox, section: str, key: str) -> None:
-        spinbox.setValue(self.config.get_section(section)[key])
-        spinbox.valueChanged.connect(
-            lambda value: self.config.save_setting(section, key, value)
-        )

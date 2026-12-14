@@ -6,26 +6,26 @@ from ctdclient.view_qt.mainWindow import MainWindow
 
 
 class ConfigurationController(QObject):
-    def __init__(self, config: ConfigurationFile, window: MainWindow):
+    def __init__(self, config: ConfigurationFile, window: MainWindow) -> None:
         super().__init__(window)
         self.config = config
 
         self._bind_checkbox(
             window.measurements_window.autoproccess,
-            "processing",
+            "measurement",
             "auto_process",
         )
 
         self._bind_line_edit(
             window.settings_window.measurement_settings.seasave_psa_edit,
-            "ctd",
+            "settings.measurement",
             "seasave_psa",
         )
 
     def _bind_checkbox(
         self, checkbox: QCheckBox, section: str, key: str
     ) -> None:
-        checkbox.setChecked(self.config[section][key])
+        checkbox.setChecked(self.config.get_section(section)[key])
         checkbox.toggled.connect(
             lambda checked: self.config.save_setting(section, key, checked)
         )
@@ -33,7 +33,7 @@ class ConfigurationController(QObject):
     def _bind_line_edit(
         self, line_edit: QLineEdit, section: str, key: str
     ) -> None:
-        line_edit.setText(self.config[section][key])
+        line_edit.setText(self.config.get_section(section)[key])
         line_edit.textChanged.connect(
             lambda text: self.config.save_setting(section, key, text)
         )

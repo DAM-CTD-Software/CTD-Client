@@ -25,8 +25,15 @@ class ConfigurationFile:
     def write(self) -> None:
         TOMLFile(self.path_to_config).write(self.data)
 
+    def get_section(self, section: str):
+        table = self.data
+        for name in section.split("."):
+            table = table[name]
+        return table
+
     def save_setting(self, section: str, key: str, value) -> None:
-        self.data[section][key] = value
+        table = self.get_section(section)
+        table[key] = value
         self.write()
 
     def reload(self) -> None:

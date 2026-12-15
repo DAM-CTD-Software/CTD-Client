@@ -13,5 +13,5 @@ class MainController:
             config, self.mainwindow
         )
         self.processing_controller = ProcessingController(
-            self.mainwindow.processing_window
+            config, self.mainwindow.processing_window
         )

@@ -1,10 +1,12 @@
 import tomllib
 from pathlib import Path
 
+import tomlkit
 from ctdam.entry.gui import MainWindow as ModuleEditor
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view_qt.processing import (
     ModulesDialog,
     Processing,
@@ -16,12 +18,28 @@ from ctdclient.view_qt.processing import (
 class ProcessingController:
     """Manage workflow entries and open the workflow editor."""
 
-    def __init__(self, view: Processing) -> None:
+    def __init__(self, config: ConfigurationFile, view: Processing) -> None:
+        self.config = config
         self.view = view
         # only unique paths to avoid duplications
-        self.displayed_workflow_paths = set()
+        self.workflows: dict[Path, WorkflowEntry] = {}
         view.load_workflow_btn.clicked.connect(self.load_workflow)
         view.new_workflow_btn.clicked.connect(lambda: self.open_editor())
+        self.load_workflows()
+
+    def load_workflows(self) -> None:
+        for workflow in self.config["processing"]["workflows"]:
+            path = Path(workflow["path"]).resolve()
+            if path not in self.workflows:
+                self._display_workflow(path, workflow["enabled"])
+
+    def save_workflows(self) -> None:
+        workflows = tomlkit.array().multiline(True)
+        for path, entry in self.workflows.items():
+            workflows.append(
+                {"path": str(path), "enabled": entry.enabled.isChecked()}
+            )
+        self.config.save_setting("processing", "workflows", workflows)
 
     def open_editor(self, file_path: Path | None = None) -> None:
         editor = ModuleEditor()
@@ -53,21 +71,27 @@ class ProcessingController:
         elif choice != QMessageBox.StandardButton.No:
             return
 
-        self.displayed_workflow_paths.remove(path)
+        del self.workflows[path]
         self.view.entries.removeWidget(entry)
         entry.hide()
         entry.deleteLater()
+        self.save_workflows()
 
     def add_workflow(self, path: Path) -> None:
         is_toml = path.suffix.lower() == ".toml"
         path = path.resolve()
-        if path in self.displayed_workflow_paths:
+        if path in self.workflows:
             return
         if is_toml and self._read_workflow_modules(path) is None:
             return
+        self._display_workflow(path, enabled=False)
+        self.save_workflows()
 
+    def _display_workflow(self, path: Path, enabled: bool) -> None:
         entry = WorkflowEntry(path.name)
-        if is_toml:
+        entry.enabled.setChecked(enabled)
+        entry.enabled.toggled.connect(self.save_workflows)
+        if path.suffix.lower() == ".toml":
             entry.edit_button.clicked.connect(lambda: self.open_editor(path))
             entry.show_modules_button.clicked.connect(
                 lambda: self.show_modules(path)
@@ -80,7 +104,7 @@ class ProcessingController:
             lambda: self.remove_workflow(path, entry)
         )
         self.view.entries.addWidget(entry)
-        self.displayed_workflow_paths.add(path)
+        self.workflows[path] = entry
 
     def load_workflow(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(

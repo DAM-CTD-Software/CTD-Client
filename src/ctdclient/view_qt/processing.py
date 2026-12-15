@@ -58,6 +58,16 @@ class RemoveWorkflow(QMessageBox):
             | QMessageBox.StandardButton.No
             | QMessageBox.StandardButton.Cancel
         )
+        self.button(QMessageBox.StandardButton.Yes).setToolTip(
+            "Remove the workflow and permanently delete its source file."
+        )
+        self.button(QMessageBox.StandardButton.No).setToolTip(
+            "Remove the workflow from the list but keep its source file."
+        )
+        self.button(QMessageBox.StandardButton.Cancel).setToolTip(
+            "Cancel without making any changes."
+        )
+
         self.setDefaultButton(QMessageBox.StandardButton.Cancel)
 
 

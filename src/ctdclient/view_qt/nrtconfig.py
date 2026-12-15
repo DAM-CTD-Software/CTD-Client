@@ -94,3 +94,16 @@ class NRTConfigurator(TomlEditor):
             return False
         self.config_data[section][port_key] = port
         return True
+
+    def validate_save_path(self, path):
+        if path.parent != CONFIG_PATH:
+            self.bad_input_warning(
+                f"Save NRT in {CONFIG_PATH} directory"
+            )
+            return False
+        if path.suffix != ".toml" or not path.stem.startswith("nrt_"):
+            self.bad_input_warning(
+                f"Use a filename starting with nrt_ and ending with .toml for NRT config files."
+            )
+            return False
+        return True

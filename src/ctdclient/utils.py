@@ -18,15 +18,17 @@ def get_config_path(
     root_path: Path,
     template_path: Path,
 ) -> Path:
+    profiles_dir = root_path / "profiles"
+    profiles_dir.mkdir(parents=True, exist_ok=True)
+    for profile in sorted(profiles_dir.glob("*.toml")):
+        if profile.is_file():
+            return profile
+
     config_name = "ctdclient.toml"
-    default_file_path = root_path.joinpath(config_name)
-    if default_file_path.exists():
-        return default_file_path
     try:
         logger.warning("Using template configuration file.")
-        default_file_path.parent.mkdir(parents=True, exist_ok=True)
-        return Path(
-            shutil.copy(template_path.joinpath(config_name), default_file_path)
+        return shutil.copyfile(
+            template_path / config_name, profiles_dir / config_name
         )
     except FileNotFoundError:
         sys.exit("No configuration file found. Aborting.")

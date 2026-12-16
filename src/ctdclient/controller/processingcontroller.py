@@ -10,7 +10,6 @@ from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view_qt.processing import (
     ModulesDialog,
     Processing,
-    RemoveWorkflow,
     WorkflowEntry,
 )
 
@@ -56,19 +55,15 @@ class ProcessingController:
         editor.show()
 
     def remove_workflow(self, path: Path, entry: WorkflowEntry) -> None:
-        popup = RemoveWorkflow(path, self.view)
-        choice = popup.exec()
-        popup.deleteLater()
-
-        if choice == QMessageBox.StandardButton.Yes:
-            try:
-                path.unlink(missing_ok=True)
-            except OSError as error:
-                QMessageBox.warning(
-                    self.view, "Cannot delete workflow", str(error)
-                )
-                return
-        elif choice != QMessageBox.StandardButton.No:
+        choice = QMessageBox.question(
+            self.view,
+            "Remove workflow",
+            f"Remove {path.name} from this profile?\n"
+            "The original file will stay on disk.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
             return
 
         del self.workflows[path]

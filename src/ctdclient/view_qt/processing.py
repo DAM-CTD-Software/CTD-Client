@@ -1,5 +1,4 @@
 from inspect import getdoc
-from pathlib import Path
 
 import gsw
 from ctdam.proc.modules import proc_name_mapper
@@ -10,7 +9,6 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QListWidget,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QSplitter,
@@ -43,32 +41,6 @@ class Processing(QWidget):
         layout.addWidget(self.load_workflow_btn)
         layout.addWidget(self.new_workflow_btn)
         layout.addWidget(scrollable_area)
-
-
-class RemoveWorkflow(QMessageBox):
-    """Ask whether removing a workflow should also delete its file."""
-
-    def __init__(self, path: Path, parent=None) -> None:
-        super().__init__(parent)
-        self.setIcon(QMessageBox.Icon.Question)
-        self.setText("Do you want to delete the source file too?")
-        self.setInformativeText(path.name)
-        self.setStandardButtons(
-            QMessageBox.StandardButton.Yes
-            | QMessageBox.StandardButton.No
-            | QMessageBox.StandardButton.Cancel
-        )
-        self.button(QMessageBox.StandardButton.Yes).setToolTip(
-            "Remove the workflow and permanently delete its source file."
-        )
-        self.button(QMessageBox.StandardButton.No).setToolTip(
-            "Remove the workflow from the list but keep its source file."
-        )
-        self.button(QMessageBox.StandardButton.Cancel).setToolTip(
-            "Cancel without making any changes."
-        )
-
-        self.setDefaultButton(QMessageBox.StandardButton.Cancel)
 
 
 class ModulesDialog(QDialog):

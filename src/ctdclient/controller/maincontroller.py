@@ -1,6 +1,7 @@
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.controller.configcontroller import ConfigurationController
 from ctdclient.controller.processingcontroller import ProcessingController
+from ctdclient.controller.profilecontroller import ProfileController
 from ctdclient.view_qt.mainWindow import MainWindow
 
 
@@ -9,6 +10,9 @@ class MainController:
 
     def __init__(self, config: ConfigurationFile) -> None:
         self.mainwindow = MainWindow()
+        self.profile_controller = ProfileController(
+            config, self.mainwindow.settings_window.profile_settings
+        )
         self.config_controller = ConfigurationController(
             config, self.mainwindow
         )

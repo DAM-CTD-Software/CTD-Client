@@ -1,7 +1,13 @@
 from math import isfinite
 
 from PySide6.QtCore import QObject, QSignalBlocker
-from PySide6.QtWidgets import QCheckBox, QComboBox, QLineEdit, QSpinBox
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QLineEdit,
+    QSpinBox,
+)
 
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view_qt.mainWindow import MainWindow
@@ -56,6 +62,28 @@ class ConfigurationController(QObject):
             "file_type_dir",
         )
 
+        # ------------------Expert settings--------------------
+        expert = window.settings_window.expert_settings
+        general = expert.general
+        section = "settings.expert"
+        self._bind_line_edit(general.seasave_exe_edit, section, "seasave_exe")
+        self._bind_checkbox(
+            general.downcast_only_option, section, "downcast_option"
+        )
+        self._bind_checkbox(general.debugging, section, "debugging")
+        self._bind_spinbox(
+            general.minimum_bottle_difference_edit,
+            section,
+            "minimum_bottle_difference",
+        )
+        self._bind_line_edit(
+            expert.email.smtp_server_edit, section, "smtp_server"
+        )
+        self._bind_spinbox(expert.email.smtp_port_edit, section, "smtp_port")
+        self._bind_line_edit(
+            expert.email.smtp_email_edit, section, "smtp_email"
+        )
+
     def _bind_checkbox(
         self, checkbox: QCheckBox, section: str, key: str
     ) -> None:
@@ -72,7 +100,9 @@ class ConfigurationController(QObject):
             lambda text: self.config.save_setting(section, key, text)
         )
 
-    def _bind_spinbox(self, spinbox: QSpinBox, section: str, key: str) -> None:
+    def _bind_spinbox(
+        self, spinbox: QSpinBox | QDoubleSpinBox, section: str, key: str
+    ) -> None:
         spinbox.setValue(self.config.get_section(section)[key])
         spinbox.valueChanged.connect(
             lambda value: self.config.save_setting(section, key, value)

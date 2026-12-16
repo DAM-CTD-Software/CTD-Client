@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
     QGroupBox,
@@ -53,7 +54,7 @@ class Profile(QGroupBox):
         self.create_profile_edit = QLineEdit()
         self.create_profile_btn = QPushButton("Create")
         self.important_notice_label = QLabel(
-            "We plan to include the profile name in processed filenames. "
+            "Profile name is injected in the file naming "
             "For example, the CTD2 profile could produce "
             "EMB356_011-01_CTD2_0010.cnv."
         )
@@ -191,13 +192,13 @@ class Expert(QGroupBox):
 
         layout = QVBoxLayout(self)
 
-        general = Expert_general()
+        self.general = Expert_general()
         meta_injection = Expert_Meta_Injection()
-        email = Expert_Email()
+        self.email = Expert_Email()
 
-        layout.addWidget(general)
+        layout.addWidget(self.general)
         layout.addWidget(meta_injection)
-        layout.addWidget(email)
+        layout.addWidget(self.email)
 
     def warning_pop_up(self, checked: bool) -> None:
         if checked:
@@ -239,11 +240,12 @@ class Expert_general(QGroupBox):
         )
         self.debugging.setChecked(False)
 
-        self.minimum_bottle_difference = QLabel("Minimum Bottles difference")
-        self.minimum_bottle_difference_edit = QComboBox()
-        self.minimum_bottle_difference_edit.addItems(
-            ["disabled", "0.1", "0.2", "0.3", "0.4", "0.5"]
-        )
+        self.minimum_bottle_difference = QLabel("Minimum bottle difference")
+        self.minimum_bottle_difference_edit = QDoubleSpinBox()
+        self.minimum_bottle_difference_edit.setDecimals(1)
+        self.minimum_bottle_difference_edit.setRange(0.0, 0.5)
+        self.minimum_bottle_difference_edit.setSingleStep(0.1)
+        self.minimum_bottle_difference_edit.setSpecialValueText("Disabled")
         self.minimum_bottle_difference.setToolTip(
             "Pressure separation to apply when two bottles are set to close at the same depth. Set to 0 to disable the adjustment"
         )
@@ -291,18 +293,19 @@ class Expert_Email(QGroupBox):
         layout = QGridLayout(self)
 
         smtp_server_label = QLabel("SMTP Server: ")
-        smtp_server_edit = QLineEdit()
+        self.smtp_server_edit = QLineEdit()
         smtp_port = QLabel("SMTP Port: ")
-        smtp_port_edit = QLineEdit()
+        self.smtp_port_edit = QSpinBox()
+        self.smtp_port_edit.setRange(1, 65535)
         smtp_email_label = QLabel("SMTP Email: ")
-        smtp_email_edit = QLineEdit()
+        self.smtp_email_edit = QLineEdit()
 
         layout.addWidget(smtp_server_label, 0, 0)
-        layout.addWidget(smtp_server_edit, 0, 1)
+        layout.addWidget(self.smtp_server_edit, 0, 1)
         layout.addWidget(smtp_port, 1, 0)
-        layout.addWidget(smtp_port_edit, 1, 1)
+        layout.addWidget(self.smtp_port_edit, 1, 1)
         layout.addWidget(smtp_email_label, 2, 0)
-        layout.addWidget(smtp_email_edit, 2, 1)
+        layout.addWidget(self.smtp_email_edit, 2, 1)
 
 
 def browse_files(

@@ -7,6 +7,7 @@ from ctdclient import __version__
 from ctdclient.view_qt.measurements import Measurements
 from ctdclient.view_qt.processing import Processing
 from ctdclient.view_qt.settings import Settings
+from ctdclient.view_qt.configuration import AboutView
 
 
 class MainWindow(QTabWidget):
@@ -28,6 +29,8 @@ class MainWindow(QTabWidget):
         self.addTab(self.processing_window, "Processing")
         self.settings_window = Settings()
         self.addTab(self.settings_window, "Settings")
+        self.help_window = AboutView()
+        self.addTab(self.help_window, "Help")
         self.resize(self.BASE_SIZE)
 
     def resizeEvent(self, event):

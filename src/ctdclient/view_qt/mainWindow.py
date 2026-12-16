@@ -30,7 +30,7 @@ class MainWindow(QTabWidget):
         self.settings_window = Settings()
         self.addTab(self.settings_window, "Settings")
         self.nrt_config_window = NRTTab()
-        self.addTab(self.nrt_config_window, "nrt publication")
+        self.addTab(self.nrt_config_window, "NRT-Public")
         self.resize(self.BASE_SIZE)
 
     def resizeEvent(self, event):

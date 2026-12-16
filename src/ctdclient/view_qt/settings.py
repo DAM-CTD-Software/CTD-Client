@@ -156,7 +156,14 @@ class Proccessing(QGroupBox):
             "Save additional copies of all files used or generated during processing, organized into separate folders by file type. Leave empty to disable archiving."
         )
         self.proccessing_output_edit = QLineEdit()
-        self.proccessing_output_browse = QPushButton("browse")
+        self.proccessing_output_browse = QPushButton("Browse")
+        self.proccessing_output_browse.clicked.connect(
+            lambda: browse_files(
+                self.proccessing_output_edit,
+                "Processing file archive",
+                dir=True,
+            )
+        )
 
         layout.addWidget(self.proccessing_output_label, 0, 0)
         layout.addWidget(self.proccessing_output_edit, 0, 1)

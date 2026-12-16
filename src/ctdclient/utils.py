@@ -9,9 +9,28 @@ from pathlib import Path
 import requests
 import tomlkit
 import xmltodict
+from PySide6.QtCore import QSettings
 from tomlkit.toml_file import TOMLFile
 
 logger = logging.getLogger(__name__)
+
+
+def profile_settings(profiles_dir: Path) -> QSettings:
+    """Get the file that remembers the last selected profile."""
+    settings_path = profiles_dir.parent / "state.ini"
+    settings = QSettings(str(settings_path), QSettings.Format.IniFormat)
+    return settings
+
+
+def discover_profiles(profiles_dir: Path) -> list[Path]:
+    """Find all TOML files in the profiles directory."""
+    profiles = []
+
+    for file in profiles_dir.glob("*.toml"):
+        if file.is_file():
+            profiles.append(file)
+    profiles.sort()
+    return profiles
 
 
 def get_config_path(
@@ -20,18 +39,25 @@ def get_config_path(
 ) -> Path:
     profiles_dir = root_path / "profiles"
     profiles_dir.mkdir(parents=True, exist_ok=True)
-    for profile in sorted(profiles_dir.glob("*.toml")):
-        if profile.is_file():
-            return profile
-
-    config_name = "ctdclient.toml"
-    try:
+    profiles = discover_profiles(profiles_dir)
+    if not profiles:
         logger.warning("Using template configuration file.")
-        return shutil.copyfile(
-            template_path / config_name, profiles_dir / config_name
-        )
-    except FileNotFoundError:
-        sys.exit("No configuration file found. Aborting.")
+        try:
+            shutil.copyfile(
+                template_path / "ctdclient.toml",
+                profiles_dir / "ctdclient.toml",
+            )
+        except FileNotFoundError:
+            sys.exit("No configuration file found. Aborting.")
+        profiles = [profiles_dir / "ctdclient.toml"]
+
+    settings = profile_settings(profiles_dir)
+    last = settings.value("last_profile", "")
+    for path in profiles:
+        if path.name == last:
+            return path
+    settings.setValue("last_profile", profiles[0].name)
+    return profiles[0]
 
 
 def create_new_config_file(old_config: Path, new_config: Path) -> dict:

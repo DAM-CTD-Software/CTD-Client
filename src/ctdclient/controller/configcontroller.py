@@ -8,8 +8,8 @@ from PySide6.QtWidgets import (
 )
 
 from ctdclient.configurationhandler import ConfigurationFile
-from ctdclient.view_qt.mainWindow import MainWindow
-from ctdclient.view_qt.settings import Measurement
+from ctdclient.view.mainWindow import MainWindow
+from ctdclient.view.settings import Measurement
 
 
 class ConfigurationController(QObject):

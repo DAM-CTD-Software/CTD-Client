@@ -4,9 +4,9 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QScrollArea, QTabWidget
 
 from ctdclient import __version__
-from ctdclient.view_qt.measurements import Measurements
-from ctdclient.view_qt.processing import Processing
-from ctdclient.view_qt.settings import Settings
+from ctdclient.view.measurements import Measurements
+from ctdclient.view.processing import Processing
+from ctdclient.view.settings import Settings
 
 
 class MainWindow(QTabWidget):

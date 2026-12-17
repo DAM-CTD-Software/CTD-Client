@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QSpinBox, QTableWidgetItem
 
-from ctdclient.view_qt.measurements import BottleDepths
+from ctdclient.view.measurements import BottleDepths
 
 
 class BottleController:

@@ -95,6 +95,14 @@ class ProcessingController:
             entry.edit_button.hide()
             entry.show_modules_button.hide()
 
+        if not path.is_file():
+            entry.enabled.setText(f"{path.name} (File not found)")
+            entry.enabled.setStyleSheet("color: red;")
+            entry.enabled.setEnabled(False)
+            entry.edit_button.setEnabled(False)
+            entry.show_modules_button.setEnabled(False)
+            entry.setToolTip(str(path))
+
         entry.remove_button.clicked.connect(
             lambda: self.remove_workflow(path, entry)
         )

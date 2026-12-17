@@ -18,7 +18,7 @@ if getattr(sys, "frozen", False):
 else:
     RESOURCES_PATH = files("ctdclient.resources")
 VERSION = __version__
-THEMES_PATH = RESOURCES_PATH.joinpath("ctktheme.json")
+STYLESHEET_PATH = RESOURCES_PATH.joinpath("style.qss")
 ICON_PATH = RESOURCES_PATH.joinpath("icon.ico")
 TEMPLATE_PATH = RESOURCES_PATH.joinpath("templates")
 PROCESSING_TEMPLATE_PATH = TEMPLATE_PATH.joinpath("processing_template.toml")

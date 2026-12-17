@@ -1,4 +1,5 @@
 from ctdclient.configurationhandler import ConfigurationFile
+from ctdclient.controller.bottlecontroller import BottleController
 from ctdclient.controller.configcontroller import ConfigurationController
 from ctdclient.controller.processingcontroller import ProcessingController
 from ctdclient.controller.profilecontroller import ProfileController
@@ -18,4 +19,8 @@ class MainController:
         )
         self.processing_controller = ProcessingController(
             config, self.mainwindow.processing_window
+        )
+        self.bottle_controller = BottleController(
+            self.mainwindow.measurements_window.bottle_depths,
+            self.mainwindow.settings_window.measurement_settings.bottles_edit,
         )

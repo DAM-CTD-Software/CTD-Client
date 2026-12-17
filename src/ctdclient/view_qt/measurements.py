@@ -9,18 +9,15 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QPushButton,
-    QSpinBox,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 
 class Measurements(QWidget):
-    def __init__(self, bottle_count: int = 13):
+    def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
         content = QHBoxLayout()
@@ -30,7 +27,7 @@ class Measurements(QWidget):
 
         self.alerts = Alerts(self)
         self.dship = Dship(self)
-        self.bottle_depths = BottleDepths(bottle_count)
+        self.bottle_depths = BottleDepths()
         left.addWidget(self.alerts)
         left.addWidget(self.dship)
         content.addWidget(self.bottle_depths, 2)
@@ -144,7 +141,7 @@ class Dship(QGroupBox):
 
 
 class BottleDepths(QGroupBox):
-    def __init__(self, bottle_count: int):
+    def __init__(self):
         super().__init__("Bottle depths (m)")
         layout = QVBoxLayout(self)
         self.table = QTableWidget(0, 2)
@@ -166,21 +163,6 @@ class BottleDepths(QGroupBox):
 """)
 
         layout.addWidget(self.table)
-        self.set_bottle_count(bottle_count)
 
-    def set_bottle_count(self, bottle_count: int) -> None:
-        first_new_row = self.table.rowCount()
-        self.table.setRowCount(bottle_count)
-        for row in range(first_new_row, bottle_count):
-            bottle = QTableWidgetItem(f"{row + 1}")
-            bottle.setFlags(Qt.ItemFlag.NoItemFlags)
-            bottle.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.table.setItem(row, 0, bottle)
-            empty_entry = QTableWidgetItem("")
-            empty_entry.setFlags(
-                Qt.ItemFlag.ItemIsEditable
-                | Qt.ItemFlag.ItemIsEnabled
-                | Qt.ItemFlag.ItemIsSelectable
-            )
-            empty_entry.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.table.setItem(row, 1, empty_entry)
+        self.reset_button = QPushButton("Reset bottles")
+        layout.addWidget(self.reset_button)

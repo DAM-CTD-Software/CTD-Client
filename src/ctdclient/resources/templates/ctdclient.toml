@@ -9,9 +9,6 @@ auto_start = false
 auto_process = false
 # Restore the selected name in the Operator dropdown.
 selected_operator = ""
-# Restore bottle closing depths. Leave empty to start with a blank table.
-# Example: [{ bottle = 1, depth_m = 100.0 }]
-bottle_depths = []
 
 [measurement.state]
 

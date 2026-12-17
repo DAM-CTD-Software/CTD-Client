@@ -1,6 +1,4 @@
-from math import isfinite
-
-from PySide6.QtCore import QObject, QSignalBlocker
+from PySide6.QtCore import QObject
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -11,7 +9,6 @@ from PySide6.QtWidgets import (
 
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view_qt.mainWindow import MainWindow
-from ctdclient.view_qt.measurements import BottleDepths
 from ctdclient.view_qt.settings import Measurement
 
 

@@ -10,7 +10,6 @@ from ctdclient.eventmanager import EventManager
 from ctdclient.utils import (
     create_new_config_file,
     get_config_path,
-    individual_dship_api_call,
 )
 
 if getattr(sys, "frozen", False):
@@ -35,12 +34,7 @@ except InvalidConfigFile:
     config = ConfigurationFile(CONFIG_FILE_PATH)
     WRONG_CONFIG = True
 
-# retrieve very basic dship information
-url = f"{config.dship_ip}{config.dship_url_part}"
-cruise_name = individual_dship_api_call(
-    f"{url}/{config.dship_api_target_names['Cruise']}"
-)
-cruise_name = cruise_name if cruise_name else "unknown"
+cruise_name = "unknown"
 cruise_head = "unknown"
 
 global last_ctd_station

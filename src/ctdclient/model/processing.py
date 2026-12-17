@@ -54,8 +54,11 @@ class ProcessingList(UserList):
                     updated_last_processing_files.append(proc_config.name)
 
         if len(updated_last_processing_files) > 0:
-            config.last_processing_files = updated_last_processing_files
-            config.write()
+            config.save_setting(
+                "measurement.state",
+                "last_processing_files",
+                updated_last_processing_files,
+            )
             event_manager.publish(
                 "processing_successful", target=Path(file).absolute()
             )
@@ -172,9 +175,8 @@ class ProcessingConfig(ABC):
         self.path_to_config = Path(path_to_config)
         self.name = self.path_to_config.name
         self.active = (
-            True
-            if self.name in [file for file in config.last_processing_files]
-            else False
+            self.name
+            in config.get_section("measurement.state")["last_processing_files"]
         )
 
     def __str__(self) -> str:

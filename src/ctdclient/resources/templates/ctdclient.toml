@@ -1,97 +1,114 @@
-# base configuration for the software internals and system specifics which are
-# usually set only once during the software installation process.
-# Most of these settings can be set via the CTD-Clients GUI
-last_platform = "CTD"
-[base]
-# lets you configure different platforms/devices. Unused at the moment.
-platforms = ["CTD", "Scanfish"]
-# the path to the seasave executable
-seasave_exe = "C:\\Program Files (x86)\\Sea-Bird\\SeasaveV7\\Seasave.exe"
-# the path to the seasave processing modules
-processing_exes = "C:\\Program Files (x86)\\Sea-Bird\\SeasaveV7\\SBEDataProcessing-Win32"
-# whether to display the option, to close bottles automatically during downcast.
-# Will be always true otherwise.
-downcast_option = false
-# toggles debugging mode, that displays more (debugging) information
-debugging = false
-# lets the user define a scaling factor of the GUI
-scaling = 1.1
-# sets a minimum pressure difference that individual bottles will be separated to, when put to the same depth value. 
-# Prevents slow hardware from not closing both bottles in time.
-# Can be set to 0 if unwanted.
-minimum_bottle_difference = 0.0
+# Version of the config format.
+schema_version = 2
 
-[dship]
-# whether to use values from dship or random ones (for testing/debugging)
-use_dship_values = true
-# absolute base path to dship
-ip = "dship1"
-# the dship url to the 'API'
-url_part = ":8080/dship-web/service/samples"
-# timeout between individual API calls in seconds
-fetch_intervall = 1
 
-[dship.identifier]
-# the internal dship variables names of the different parameters
-Cruise = "SYS.DISP.ExpNumber"
-Station = "ActionLog.PUP.DopName"
-GPS_Time = "SYS.DISP.TimeTxt"
-GPS_Lat = "SYS.STR.PosLat"
-GPS_Lon = "SYS.STR.PosLon"
-Water_Depth = "SYS.CALC.WaterDepth"
-Air_Pressure = "Weatherstation.PEUMA.Air_pressure"
-Pos_Alias = "Web.PUP.NextWPName"
-Device = "ActionLog.PUP.DeviceShortName"
+[measurement]
+# Start data acquisition automatically after opening SeaSave.
+auto_start = false
+# Run processing automatically after a cast.
+auto_process = false
+# Restore the selected name in the Operator dropdown.
+selected_operator = ""
 
-[email]
-# define settings of a local email server
-smtp_server = "192.168.236.240"
-smtp_port = 25
-smtp_email = "ctd@borgese.briese-research.de"
+[measurement.state]
 
-[operators]
-# the names of the different CTD operators of this cruise. These will be available for selection in the dropdown on the main page.
-op1 = ""
-op2 = ""
-op3 = ""
-op4 = ""
-op5 = ""
-last = ""
+# Values remembered after a measurement or processing run.
+last_cast = 0
+last_filename = ""
+last_processing_files = []
 
 [processing]
-# save the processing workflow file used for processing inside the given directory. 
-# If none given, no fingerprint will be saved.
-generate_processing_fingerprint = ""
-# save all files used/created during the processing workflow in individual directories inside the given directory. 
-# If none given, no files will be saved (additionally to the usual file saving done).
-file_type_dir = ""
-auto_process = false
+# Workflows and custom scripts shown in the Processing tab.
+# Example: [{ path = "processing/basic.toml", enabled = true }]
+workflows = []
 
-[near_real_time]
+[settings]
+
+[settings.measurement]
+# Override the position alias from DSHIP. Leave empty to use the DSHIP value.
+position_alias_override = "."
+# Names available in the Operator dropdown on the Measurement tab.
+operator_names = []
+
+
+# The configuration file used by SeaSave.
+seasave_psa = "."
+# The directory where raw cast files will be saved.
+output_directory = "."
+# The instrument configuration file.
+xmlcon = "."
+# The number of bottles installed on the CTD rosette.
+bottle_count = 13
+# The cast number to use for the next measurement.
+cast_number = 1
+
+
+[settings.processing]
+# Directory for collecting processing files in separate folders by file type.
+# Leave empty to disable the extra copies.
+file_type_dir = ""
+
+
+[settings.expert]
+# The path to the SeaSave executable.
+seasave_exe = 'C:\Program Files (x86)\Sea-Bird\SeasaveV7\Seasave.exe'
+# Reserved for a future user-controlled UI scale.
+scaling = 1.1
+# Show the option to close bottles on the downcast.
+downcast_option = false
+# Enable detailed logging and extra diagnostics once Qt supports them.
+debugging = false
+# Pressure difference applied when two bottles are set to close at the same depth.
+# Set to 0 to leave the requested depths unchanged.
+minimum_bottle_difference = 0.0
+# SMTP settings for sending email once email reporting is wired up.
+smtp_server = ""
+smtp_port = 25
+smtp_email = ""
+# Use live DSHIP values. Turn off to use simulated values for testing.
+use_dship_values = true
+# DSHIP API address and polling interval in seconds.
+dship_base_url = "http://dship1:8080/dship-web/service/samples"
+dship_fetch_interval_seconds = 1
+
+# Custom SeaSave header lines, in the order they will be written.
+# Each row has a header key and a value. Include at most 12 rows.
+# Plain text is written as entered. {operator} uses a value from the app.
+# {dship:address} looks up the given address in DSHIP.
+# The list below reproduces the 12 lines in the legacy example header.
+metadata_injection = [
+    { key = "Cruise",       value = "{SYS.DISP.ExpNumber}" },
+    { key = "Station",      value = "{ActionLog.PUP.DopName}" },
+    { key = "Platform",     value = "{platform}" },
+    { key = "GPS_Time",     value = "{SYS.DISP.TimeTxt}" },
+    { key = "GPS_Lat",      value = "{SYS.STR.PosLat}" },
+    { key = "GPS_Lon",      value = "{SYS.STR.PosLon}" },
+    { key = "Echo_Depth",   value = "{SYS.CALC.WaterDepth}" },
+    { key = "Air_Pressure", value = "{Weatherstation.PEUMA.Air_pressure}" },
+    { key = "WsStartID",    value = "{ws_start_id}" },
+    { key = "Pos_Alias",    value = "{Web.PUP.NextWpName}"},
+]
+
 
 [plotting]
-# all settings for plotting configuration
+# Settings for the future Qt Plotting tab.
 auto_plot = false
 plot_dir = ""
 overwrite = true
-size_limit = "10"
+
+# Warn before opening files larger than this size in MB.
+size_limit_mb = 10
+
+# Optional filter for the files to plot.
 filter = ""
+
+# HTML plot display settings.
 show_html = true
 html_title = ""
 
-[ctd]
 
-[ctd.paths]
-# the configuration file of the Seasave software
-seasave_psa = "."
-# the path were the raw data files will be stored at
-output_directory = "."
-# the instruments configuration file
-xmlcon = "."
-# the number of water bottles currently installed on the CTD rosette
-number_of_bottles = 13
+[near_real_time]
 
-[ctd.memory]
-last_cast = 0
-last_filename = "."
-last_processing_files = [""]
+# Names of publication jobs enabled in the future Qt NRT tab.
+# Each job keeps its own publication config.
+active_publications = []

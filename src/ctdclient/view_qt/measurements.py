@@ -9,18 +9,15 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QPushButton,
-    QSpinBox,
     QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
 
 class Measurements(QWidget):
-    def __init__(self, bottle_count: int = 13):
+    def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
         content = QHBoxLayout()
@@ -30,7 +27,7 @@ class Measurements(QWidget):
 
         self.alerts = Alerts(self)
         self.dship = Dship(self)
-        self.bottle_depths = BottleDepths(bottle_count)
+        self.bottle_depths = BottleDepths()
         left.addWidget(self.alerts)
         left.addWidget(self.dship)
         content.addWidget(self.bottle_depths, 2)
@@ -48,7 +45,6 @@ class Measurements(QWidget):
         controls.addWidget(self.last_filename, 1, 1)
 
         self.operator = QComboBox()
-        self.operator.setEditable(True)
         controls.addWidget(QLabel("Operator"), 2, 0)
         controls.addWidget(self.operator, 2, 1)
 
@@ -145,10 +141,10 @@ class Dship(QGroupBox):
 
 
 class BottleDepths(QGroupBox):
-    def __init__(self, bottle_count: int):
+    def __init__(self):
         super().__init__("Bottle depths (m)")
         layout = QVBoxLayout(self)
-        self.table = QTableWidget(bottle_count, 2)
+        self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Bottle", "Depth (m)"])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setSectionResizeMode(
@@ -166,18 +162,7 @@ class BottleDepths(QGroupBox):
     }
 """)
 
-        for row in range(bottle_count):
-            bottle = QTableWidgetItem(f"{row + 1}")
-            bottle.setFlags(Qt.ItemFlag.NoItemFlags)
-            bottle.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.table.setItem(row, 0, bottle)
-            empty_entry = QTableWidgetItem("")
-            empty_entry.setFlags(
-                Qt.ItemFlag.ItemIsEditable
-                | Qt.ItemFlag.ItemIsEnabled
-                | Qt.ItemFlag.ItemIsSelectable
-            )
-            empty_entry.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.table.setItem(row, 1, empty_entry)
-
         layout.addWidget(self.table)
+
+        self.reset_button = QPushButton("Reset bottles")
+        layout.addWidget(self.reset_button)

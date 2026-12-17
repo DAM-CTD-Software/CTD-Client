@@ -1,19 +1,17 @@
+import multiprocessing
 import socket
 import sys
-import tkinter.font as tkFont
+from importlib.resources import as_file, files
+from pathlib import Path
 
-import customtkinter as ctk
-from CTkMessagebox import CTkMessagebox
+from platformdirs import user_config_dir
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QApplication
 
+from ctdclient import __version__
+from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.controller.maincontroller import MainController
-from ctdclient.definitions import (
-    ICON_PATH,
-    THEMES_PATH,
-    VERSION,
-    WRONG_CONFIG,
-    config,
-)
-from ctdclient.logconfig import LoggingConfig
+from ctdclient.utils import get_config_path
 
 # global variable to keep the socket lock alive
 _lock_socket = None
@@ -23,36 +21,27 @@ def main():
     """The main entry point of the software."""
     if check_if_running():
         sys.exit("CTD-Client is already running.")
-    # set ctk options
-    root = ctk.CTk()
-    root.title(f"DAM CTD Software {VERSION}")
-    # Because CTkToplevel currently is bugged on windows
-    # and doesn't check if a user specified icon is set
-    # we need to set the icon again after 200ms
-    if sys.platform.startswith("win"):
-        root.after(200, lambda: root.iconbitmap(ICON_PATH))
 
-    default_font = tkFont.nametofont("TkDefaultFont")
-    default_font.configure(size=14)
-    root.option_add("*Font", default_font)
-    ctk.set_appearance_mode("dark")
-    ctk.set_default_color_theme(str(THEMES_PATH))
-    ctk.set_widget_scaling(config.scaling)
-    root.geometry("700x780")
-    # initialize objects
-    main_controller = MainController(root)
-    main_window = main_controller.mainwindow
+    app = QApplication(sys.argv)
+    app.setApplicationName("CTD-Client")
+    app.setApplicationVersion(__version__)
+    config_dir = Path(user_config_dir("ctdclient"))
+    resources = (
+        Path(sys._MEIPASS)
+        if getattr(sys, "frozen", False)
+        else files("ctdclient.resources")
+    )
+    with as_file(resources) as resource_dir:
+        config_path = get_config_path(config_dir, resource_dir / "templates")
+        config = ConfigurationFile(config_path)
+        app.setWindowIcon(QIcon(str(resource_dir / "icon.ico")))
 
-    LoggingConfig(root=root, logger_name=__name__)
+        # initialize objects
+        main_controller = MainController(config)
+        main_window = main_controller.mainwindow
+        main_window.show()
 
-    if WRONG_CONFIG:
-        main_window.after(2000, inform_about_bad_config, main_window)
-
-    root.grid_rowconfigure(0, weight=1)
-    root.grid_columnconfigure(0, weight=1)
-    root.mainloop()
-    # clean up for shutdown
-    main_controller.kill_threads()
+        return app.exec()
 
 
 def check_if_running() -> bool:
@@ -68,30 +57,8 @@ def check_if_running() -> bool:
         return True
 
 
-def inform_about_bad_config(main_window):
-    answer = CTkMessagebox(
-        title="Old config file",
-        message="Your configuration file seems to be outdated. A new one has been generated and is being used for this session. Please make sure that all the necessary settings are (still) correct.",
-        icon="warning",
-        option_1="Ok",
-    )
-    if answer.get() == "Ok":
-        main_window.tabs.configuration.tabs.set("expert settings")
-        main_window.tabs.set("configuration")
-        CTkMessagebox(
-            title="Caution",
-            message="These settings can break the application, proceed with caution and only if you know what you are doing.",
-            option_1="Ok",
-        )
-
-
 if __name__ == "__main__":
     # necessary for PyInstaller, to avoid spawning endless loops of the Clients
     # process. See https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html
-    import multiprocessing
-
     multiprocessing.freeze_support()
-
-    main()
-
-    sys.exit(0)
+    sys.exit(main())

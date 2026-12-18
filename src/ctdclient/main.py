@@ -1,16 +1,20 @@
 import multiprocessing
 import socket
 import sys
-from importlib.resources import as_file, files
-from pathlib import Path
 
-from platformdirs import user_config_dir
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
-from ctdclient import __version__
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.controller.maincontroller import MainController
+from ctdclient.definitions import (
+    CONFIG_PATH,
+    ICON_PATH,
+    STYLESHEET_PATH,
+    TEMPLATE_PATH,
+    VERSION,
+)
+from ctdclient.logconfig import LoggingConfig
 from ctdclient.utils import get_config_path
 
 # global variable to keep the socket lock alive
@@ -24,24 +28,21 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName("CTD-Client")
-    app.setApplicationVersion(__version__)
-    config_dir = Path(user_config_dir("ctdclient"))
-    resources = (
-        Path(sys._MEIPASS)
-        if getattr(sys, "frozen", False)
-        else files("ctdclient.resources")
-    )
-    with as_file(resources) as resource_dir:
-        config_path = get_config_path(config_dir, resource_dir / "templates")
-        config = ConfigurationFile(config_path)
-        app.setWindowIcon(QIcon(str(resource_dir / "icon.ico")))
+    app.setApplicationVersion(VERSION)
 
-        # initialize objects
-        main_controller = MainController(config)
-        main_window = main_controller.mainwindow
-        main_window.show()
+    config_path = get_config_path(CONFIG_PATH, TEMPLATE_PATH)
+    config = ConfigurationFile(config_path)
 
-        return app.exec()
+    app.setWindowIcon(QIcon(str(ICON_PATH)))
+    app.setStyleSheet(STYLESHEET_PATH.read_text(encoding="utf-8"))
+
+    # initialize objects
+    main_controller = MainController(config)
+    main_window = main_controller.mainwindow
+    LoggingConfig(main_window, config)
+    main_window.show()
+
+    return app.exec()
 
 
 def check_if_running() -> bool:

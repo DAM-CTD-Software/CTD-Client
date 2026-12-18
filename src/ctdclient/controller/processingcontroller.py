@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from ctdclient.configurationhandler import ConfigurationFile
-from ctdclient.view_qt.processing import (
+from ctdclient.view.processing import (
     ModulesDialog,
     Processing,
     WorkflowEntry,

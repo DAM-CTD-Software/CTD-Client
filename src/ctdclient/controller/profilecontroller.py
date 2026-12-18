@@ -6,7 +6,7 @@ from tomlkit.exceptions import TOMLKitError
 
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.utils import discover_profiles, profile_settings
-from ctdclient.view_qt.settings import Profile
+from ctdclient.view.settings import Profile
 
 
 class ProfileController:

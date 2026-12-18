@@ -1,25 +1,27 @@
 import logging
 import mimetypes
-import queue
 import smtplib
 import sys
 from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-import customtkinter as ctk
-from CTkMessagebox import CTkMessagebox
 from platformdirs import user_log_dir
+from PySide6.QtCore import QObject, Qt, Signal, Slot
+from PySide6.QtWidgets import QMessageBox, QWidget
 
 from ctdclient.definitions import config, cruise_name
 
 
-class LoggingConfig:
+class LoggingConfig(QObject):
+    log_message = Signal(object)
+
     def __init__(
         self,
-        root: ctk.CTk | ctk.CTkToplevel | ctk.CTkFrame,
+        root: QWidget,
         logger_name: str = "ctdclient",
     ):
+        super().__init__(root)
         self.root = root
         self.log_file = Path(user_log_dir("ctdclient")).joinpath(
             "ctdclient.log"
@@ -37,7 +39,6 @@ class LoggingConfig:
         datefmt = "%Y-%m-%d %H:%M:%S"
         loglevel = logging.DEBUG if config.debugging else logging.WARNING
 
-        self.log_queue = queue.Queue()
         logging.basicConfig(
             level=loglevel,
             format=format,
@@ -54,39 +55,45 @@ class LoggingConfig:
             sh.setFormatter(formatter)
             logging.getLogger("").addHandler(sh)
         # log to GUI with restricted log level
-        qh = self.QueueHandler(self.log_queue)
-        qh.setLevel(logging.DEBUG if config.debugging else logging.ERROR)
-        logging.getLogger("").addHandler(qh)
-        self.root.after(1000, self.process_log_queue)
+        self.log_message.connect(
+            self.show_log_message, Qt.ConnectionType.QueuedConnection
+        )
+        handler = self.GuiHandler(self.log_message)
+        handler.setLevel(logging.DEBUG if config.debugging else logging.ERROR)
+        logging.getLogger("").addHandler(handler)
+        self.destroyed.connect(
+            lambda: logging.getLogger("").removeHandler(handler)
+        )
 
-    class QueueHandler(logging.Handler):
-        """Custom logging handler that puts log records into a queue."""
+    class GuiHandler(logging.Handler):
+        """Forward log records to the GUI thread."""
 
-        def __init__(self, log_queue):
+        def __init__(self, signal):
             super().__init__()
-            self.log_queue = log_queue
+            self.signal = signal
 
         def emit(self, record):
-            self.log_queue.put(record)
+            self.signal.emit(record)
 
-    def process_log_queue(self):
-        """Process log messages from the queue and display them in a messagebox."""
-        try:
-            while True:
-                record = self.log_queue.get(block=False)
-                if record:
-                    answer = CTkMessagebox(
-                        title=f"Log Message: {record.name}: {record.levelname}",
-                        icon="cancel",
-                        message=record.getMessage(),
-                        option_1="Ok",
-                        option_2="Send error report as email",
-                    )
-                    if answer.get() == "Send error report as email":
-                        self.send_email(record)
-        except queue.Empty:
-            pass
-        self.root.after(1000, self.process_log_queue)
+    @Slot(object)
+    def show_log_message(self, record):
+        dialog = QMessageBox(
+            QMessageBox.Icon.Critical,
+            f"Log Message: {record.name}: {record.levelname}",
+            record.getMessage(),
+            QMessageBox.StandardButton.Ok,
+            self.root,
+        )
+        send = dialog.addButton(
+            "Send error report as email",
+            QMessageBox.ButtonRole.ActionRole,
+        )
+        dialog.setDefaultButton(QMessageBox.StandardButton.Ok)
+        dialog.setEscapeButton(QMessageBox.StandardButton.Ok)
+        dialog.exec()
+        dialog.deleteLater()
+        if dialog.clickedButton() == send:
+            self.send_email(record)
 
     def send_email(self, record):
         try:
@@ -95,22 +102,20 @@ class LoggingConfig:
             assert len(smtp_server) and len(str(smtp_port))
             server = smtplib.SMTP(smtp_server, int(smtp_port))
         except (KeyError, AssertionError):
-            CTkMessagebox(
-                title="No email server configured",
-                icon="cancel",
-                message="Cannot send email, you need to configure the email settings in the Settings correctly.",
-                option_1="Ok",
+            QMessageBox.critical(
+                self.root,
+                "No email server configured",
+                "Cannot send email, you need to configure the email settings in the Settings correctly.",
             )
             self.logger.error(
                 "Could not send email, because of missing smtp server and/or port information."
             )
             return
         except ConnectionRefusedError:
-            CTkMessagebox(
-                title="Could not reach email server",
-                icon="cancel",
-                message="Cannot send email, as the server refuses a connection",
-                option_1="Ok",
+            QMessageBox.critical(
+                self.root,
+                "Could not reach email server",
+                "Cannot send email, as the server refuses a connection",
             )
             self.logger.error(
                 "Could not send email, because of wrong smtp server and/or port information."

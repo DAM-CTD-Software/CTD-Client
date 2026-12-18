@@ -1,7 +1,10 @@
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
@@ -13,7 +16,10 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSpinBox,
+    QStackedWidget,
     QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -191,12 +197,12 @@ class Expert(QGroupBox):
         layout = QVBoxLayout(self)
 
         self.general = Expert_general()
-        meta_injection = Expert_Meta_Injection()
         self.email = Expert_Email()
+        self.meta_injection = Expert_Meta_Injection()
 
         layout.addWidget(self.general)
-        layout.addWidget(meta_injection)
         layout.addWidget(self.email)
+        layout.addWidget(self.meta_injection)
 
     def warning_pop_up(self, checked: bool) -> None:
         if checked:
@@ -265,24 +271,150 @@ class Expert_Meta_Injection(QGroupBox):
         )
         layout = QVBoxLayout(self)
 
-        table = QTableWidget(self)
-        table.setColumnCount(2)
-        table.setRowCount(12)
-        table.setHorizontalHeaderLabels(["Key Header", "Value/Address"])
-        table.verticalHeader().hide()
-        table.setSizeAdjustPolicy(
+        self.sources_pop_up_dialog = ManageSourcesDialog(self)
+        self.manage_sources_btn = QPushButton("Manage Sources")
+        self.manage_sources_btn.clicked.connect(
+            self.sources_pop_up_dialog.open
+        )
+        self.table = MetadataTable(12, self)
+        self.additional_group = QGroupBox("Additional Parameters")
+        self.additional_group.setCheckable(True)
+
+        layout.addWidget(self.manage_sources_btn)
+        layout.addWidget(self.table)
+        layout.addWidget(self.additional_group)
+
+        additional_layout = QVBoxLayout(self.additional_group)
+        self.additional_table = MetadataTable(
+            0, self.additional_group, dynamic=True
+        )
+        self.additional_table.setToolTip(
+            "Display these values on the Measurement page only. "
+            "They are excluded from cast headers."
+        )
+        self.add_parameter_btn = QPushButton("Add Parameter")
+        self.add_parameter_btn.clicked.connect(self.additional_table.add_row)
+        self.additional_group.toggled.connect(self.additional_table.setVisible)
+        self.additional_group.toggled.connect(
+            self.add_parameter_btn.setVisible
+        )
+        self.additional_group.setChecked(False)
+
+        additional_layout.addWidget(self.additional_table)
+        additional_layout.addWidget(self.add_parameter_btn)
+
+
+class MetadataTable(QTableWidget):
+    metadata_changed = Signal()
+
+    def __init__(
+        self, rows: int, parent=None, *, dynamic: bool = False
+    ) -> None:
+        super().__init__(rows, 4 if dynamic else 3, parent)
+        self.dynamic = dynamic
+        self.setStyleSheet("QTableWidget::item { padding: 6px 2px; }")
+        labels = [
+            "Display Name" if dynamic else "Header Key",
+            "Source",
+            "Value / Address",
+        ]
+        if dynamic:
+            labels.append("")
+        self.setHorizontalHeaderLabels(labels)
+        self.verticalHeader().hide()
+        self.setSizeAdjustPolicy(
             QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents
         )
-        table.setSizePolicy(
+        self.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
         )
-        header = table.horizontalHeader()
+        header = self.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        header.setStretchLastSection(True)
-        header.geometriesChanged.connect(
-            lambda: header.resizeSection(0, header.viewport().width() // 3)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        if dynamic:
+            header.setSectionResizeMode(
+                3, QHeaderView.ResizeMode.ResizeToContents
+            )
+        header.geometriesChanged.connect(self.resize_header)
+        self.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
         )
-        layout.addWidget(table)
+
+        for row in range(rows):
+            self.setup_row(row)
+        self.cellChanged.connect(self.metadata_changed)
+
+    def add_row(self) -> None:
+        row = self.rowCount()
+        self.insertRow(row)
+        self.setup_row(row)
+
+    def delete_row(self, row: int) -> None:
+        self.removeRow(row)
+        self.metadata_changed.emit()
+
+    def setup_row(self, row: int) -> None:
+        source = QComboBox()
+        source.addItems(["DSHIP", "CTD-Client"])
+        self.setCellWidget(row, 1, source)
+
+        address = QLineEdit(placeholderText="DSHIP address")
+        field = QComboBox()
+        field.addItem("", "")
+        field.addItem("Platform", "platform")
+        field.addItem("Cast number", "cast_number")
+        field.addItem("Operator", "operator")
+        field.addItem("WsStartID", "ws_start_id")
+        value = QStackedWidget()
+        value.addWidget(address)
+        value.addWidget(field)
+        self.setCellWidget(row, 2, value)
+
+        source.currentIndexChanged.connect(value.setCurrentIndex)
+        source.currentIndexChanged.connect(self.metadata_changed)
+        address.textChanged.connect(self.metadata_changed)
+        field.currentIndexChanged.connect(self.metadata_changed)
+
+        key = QTableWidgetItem("")
+        if self.dynamic:
+            delete_btn = QPushButton("Delete")
+            delete_btn.clicked.connect(lambda: self.delete_row(key.row()))
+            self.setCellWidget(row, 3, delete_btn)
+        self.setItem(row, 0, key)
+
+    def resize_header(self) -> None:
+        header = self.horizontalHeader()
+        header.resizeSection(0, header.viewport().width() // 3)
+
+
+class ManageSourcesDialog(QDialog):
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Manage Sources")
+        self.setMinimumWidth(700)
+        layout = QVBoxLayout(self)
+
+        # using QTabWidget so that its upgradable in the future with other sources
+        tabs = QTabWidget()
+
+        dship = QWidget()
+        dship_layout = QVBoxLayout(dship)
+        self.dship_base_url = QLineEdit()
+        self.dship_fetch_interval = QSpinBox()
+        self.dship_fetch_interval.setRange(1, 12)
+        self.dship_fetch_interval.setSuffix(" s")
+        dship_layout.addWidget(QLabel("DSHIP URL"))
+        dship_layout.addWidget(self.dship_base_url)
+        dship_layout.addWidget(QLabel("Refresh interval"))
+        dship_layout.addWidget(self.dship_fetch_interval)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.close)
+
+        tabs.addTab(dship, "DSHIP")
+        layout.addWidget(tabs)
+        layout.addWidget(buttons)
 
 
 class Expert_Email(QGroupBox):

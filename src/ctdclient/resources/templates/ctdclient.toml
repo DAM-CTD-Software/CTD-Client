@@ -65,29 +65,33 @@ minimum_bottle_difference = 0.0
 smtp_server = ""
 smtp_port = 25
 smtp_email = ""
-# Use live DSHIP values. Turn off to use simulated values for testing.
-use_dship_values = true
-# DSHIP API address and polling interval in seconds.
-dship_base_url = "http://dship1:8080/dship-web/service/samples"
-dship_fetch_interval_seconds = 1
 
-# Custom SeaSave header lines, in the order they will be written.
-# Each row has a header key and a value. Include at most 12 rows.
-# Plain text is written as entered. {operator} uses a value from the app.
-# {dship:address} looks up the given address in DSHIP.
-# The list below reproduces the 12 lines in the legacy example header.
+# Up to 12 header lines, in the order they appear in the cast header.
+# Use a DSHIP address or a CTD-Client field name as the value.
 metadata_injection = [
-    { key = "Cruise",       value = "{SYS.DISP.ExpNumber}" },
-    { key = "Station",      value = "{ActionLog.PUP.DopName}" },
-    { key = "Platform",     value = "{platform}" },
-    { key = "GPS_Time",     value = "{SYS.DISP.TimeTxt}" },
-    { key = "GPS_Lat",      value = "{SYS.STR.PosLat}" },
-    { key = "GPS_Lon",      value = "{SYS.STR.PosLon}" },
-    { key = "Echo_Depth",   value = "{SYS.CALC.WaterDepth}" },
-    { key = "Air_Pressure", value = "{Weatherstation.PEUMA.Air_pressure}" },
-    { key = "WsStartID",    value = "{ws_start_id}" },
-    { key = "Pos_Alias",    value = "{Web.PUP.NextWpName}"},
+    { key = "Cruise",       source = "DSHIP",      value = "SYS.DISP.ExpNumber" },
+    { key = "Station",      source = "DSHIP",      value = "ActionLog.PUP.DopName" },
+    { key = "Platform",     source = "CTD-Client", value = "platform" },
+    { key = "Cast",         source = "CTD-Client", value = "cast_number" },
+    { key = "Operator",     source = "CTD-Client", value = "operator" },
+    { key = "GPS_Time",     source = "DSHIP",      value = "SYS.DISP.TimeTxt" },
+    { key = "GPS_Lat",      source = "DSHIP",      value = "SYS.STR.PosLat" },
+    { key = "GPS_Lon",      source = "DSHIP",      value = "SYS.STR.PosLon" },
+    { key = "Water_Depth",  source = "DSHIP",      value = "SYS.CALC.WaterDepth" },
+    { key = "Air_Pressure", source = "DSHIP",      value = "Weatherstation.PEUMA.Air_pressure" },
+    { key = "WsStartID",    source = "CTD-Client", value = "ws_start_id" },
+    { key = "Pos_Alias",    source = "DSHIP",      value = "Web.PUP.NextWPName" },
 ]
+
+# Show extra values on the Measurement page without adding them to cast headers.
+show_additional_parameters = false
+# Each entry uses the same key, source and value fields as metadata_injection.
+additional_parameters = []
+
+[settings.sources.DSHIP]
+type = "dship"
+base_url = "http://dship1:8080/dship-web/service/samples"
+fetch_interval_seconds = 1
 
 
 [plotting]

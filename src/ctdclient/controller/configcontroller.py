@@ -1,15 +1,17 @@
+import tomlkit
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QGroupBox,
     QLineEdit,
     QSpinBox,
 )
 
 from ctdclient.configurationhandler import ConfigurationFile
 from ctdclient.view.mainWindow import MainWindow
-from ctdclient.view.settings import Measurement
+from ctdclient.view.settings import Measurement, MetadataTable
 
 
 class ConfigurationController(QObject):
@@ -81,8 +83,28 @@ class ConfigurationController(QObject):
             expert.email.smtp_email_edit, section, "smtp_email"
         )
 
+        # ---------------Dship/Metadata injection----------------
+        metadata = expert.meta_injection
+        section = "settings.sources.DSHIP"
+        dialog = metadata.sources_pop_up_dialog
+        self._bind_line_edit(dialog.dship_base_url, section, "base_url")
+        self._bind_spinbox(
+            dialog.dship_fetch_interval, section, "fetch_interval_seconds"
+        )
+
+        section = "settings.expert"
+        self._bind_metadata_table(
+            metadata.table, section, "metadata_injection"
+        )
+        self._bind_checkbox(
+            metadata.additional_group, section, "show_additional_parameters"
+        )
+        self._bind_metadata_table(
+            metadata.additional_table, section, "additional_parameters"
+        )
+
     def _bind_checkbox(
-        self, checkbox: QCheckBox, section: str, key: str
+        self, checkbox: QCheckBox | QGroupBox, section: str, key: str
     ) -> None:
         checkbox.setChecked(self.config.get_section(section)[key])
         checkbox.toggled.connect(
@@ -143,3 +165,38 @@ class ConfigurationController(QObject):
 
         settings.add_operator_btn.clicked.connect(add_operator)
         settings.delete_operator_btn.clicked.connect(delete_operator)
+
+    def _bind_metadata_table(
+        self, table: MetadataTable, section: str, key: str
+    ) -> None:
+        mappings = self.config.get_section(section)[key]
+        for row, mapping in enumerate(mappings):
+            if table.dynamic:
+                table.add_row()
+
+            table.item(row, 0).setText(mapping["key"])
+            table.cellWidget(row, 1).setCurrentText(mapping["source"])
+            editor = table.cellWidget(row, 2).currentWidget()
+            value = mapping["value"]
+            if mapping["source"] == "CTD-Client":
+                editor.setCurrentIndex(editor.findData(value))
+            else:
+                editor.setText(value)
+
+        def save_metadata() -> None:
+            entries = tomlkit.array().multiline(True)
+            for row in range(table.rowCount()):
+                name = table.item(row, 0).text().strip()
+                source = table.cellWidget(row, 1).currentText()
+                editor = table.cellWidget(row, 2).currentWidget()
+                if source == "CTD-Client":
+                    value = editor.currentData()
+                else:
+                    value = editor.text().strip()
+                if table.dynamic or name or value:
+                    entries.append(
+                        {"key": name, "source": source, "value": value}
+                    )
+            self.config.save_setting(section, key, entries)
+
+        table.metadata_changed.connect(save_metadata)

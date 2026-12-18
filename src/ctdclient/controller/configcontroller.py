@@ -29,7 +29,7 @@ class ConfigurationController(QObject):
             self._bind_checkbox(checkbox, "measurement", key)
 
         tab.last_filename.setText(
-            config.get_section("measurement.state")["last_filename"] or "--"
+            config.get_setting("measurement.state", "last_filename") or "--"
         )
 
         # ----------------Settings tab---------------------------
@@ -106,7 +106,7 @@ class ConfigurationController(QObject):
     def _bind_checkbox(
         self, checkbox: QCheckBox | QGroupBox, section: str, key: str
     ) -> None:
-        checkbox.setChecked(self.config.get_section(section)[key])
+        checkbox.setChecked(self.config.get_setting(section, key))
         checkbox.toggled.connect(
             lambda checked: self.config.save_setting(section, key, checked)
         )
@@ -114,7 +114,7 @@ class ConfigurationController(QObject):
     def _bind_line_edit(
         self, line_edit: QLineEdit, section: str, key: str
     ) -> None:
-        line_edit.setText(self.config.get_section(section)[key])
+        line_edit.setText(self.config.get_setting(section, key))
         line_edit.textChanged.connect(
             lambda text: self.config.save_setting(section, key, text)
         )
@@ -122,7 +122,7 @@ class ConfigurationController(QObject):
     def _bind_spinbox(
         self, spinbox: QSpinBox | QDoubleSpinBox, section: str, key: str
     ) -> None:
-        spinbox.setValue(self.config.get_section(section)[key])
+        spinbox.setValue(self.config.get_setting(section, key))
         spinbox.valueChanged.connect(
             lambda value: self.config.save_setting(section, key, value)
         )
@@ -130,10 +130,10 @@ class ConfigurationController(QObject):
     def _bind_operators(self, settings: Measurement, combo: QComboBox) -> None:
         operators = settings.operators
         operators.addItems(
-            self.config.get_section("settings.measurement")["operator_names"]
+            self.config.get_setting("settings.measurement", "operator_names")
         )
         combo.setModel(operators.model())
-        selected = self.config["measurement"]["selected_operator"]
+        selected = self.config.get_setting("measurement", "selected_operator")
         combo.setCurrentIndex(combo.findText(selected))
         combo.currentTextChanged.connect(
             lambda text: self.config.save_setting(
@@ -169,7 +169,7 @@ class ConfigurationController(QObject):
     def _bind_metadata_table(
         self, table: MetadataTable, section: str, key: str
     ) -> None:
-        mappings = self.config.get_section(section)[key]
+        mappings = self.config.get_setting(section, key)
         for row, mapping in enumerate(mappings):
             if table.dynamic:
                 table.add_row()

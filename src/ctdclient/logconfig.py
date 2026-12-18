@@ -40,7 +40,7 @@ class LoggingConfig(QObject):
         logging.getLogger("PIL").setLevel(logging.WARNING)
         format = "%(asctime)s - %(name)s - [%(levelname)s] - %(message)s"
         datefmt = "%Y-%m-%d %H:%M:%S"
-        debugging = self.config.get_section("settings.expert")["debugging"]
+        debugging = self.config.get_setting("settings.expert", "debugging")
         loglevel = logging.DEBUG if debugging else logging.WARNING
 
         logging.basicConfig(

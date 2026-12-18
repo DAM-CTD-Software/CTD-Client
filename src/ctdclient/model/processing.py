@@ -174,9 +174,8 @@ class ProcessingConfig(ABC):
         self.update_config(path_to_config)
         self.path_to_config = Path(path_to_config)
         self.name = self.path_to_config.name
-        self.active = (
-            self.name
-            in config.get_section("measurement.state")["last_processing_files"]
+        self.active = self.name in config.get_setting(
+            "measurement.state", "last_processing_files"
         )
 
     def __str__(self) -> str:

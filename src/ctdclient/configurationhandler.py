@@ -31,6 +31,9 @@ class ConfigurationFile:
             table = table[name]
         return table
 
+    def get_setting(self, section: str, key: str):
+        return self.get_section(section)[key]
+
     def save_setting(self, section: str, key: str, value) -> None:
         table = self.get_section(section)
         table[key] = value

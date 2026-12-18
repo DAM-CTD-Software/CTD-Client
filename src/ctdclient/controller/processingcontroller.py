@@ -27,7 +27,7 @@ class ProcessingController:
         self.load_workflows()
 
     def load_workflows(self) -> None:
-        for workflow in self.config["processing"]["workflows"]:
+        for workflow in self.config.get_setting("processing", "workflows"):
             path = Path(workflow["path"]).resolve()
             if path not in self.workflows:
                 self._display_workflow(path, workflow["enabled"])

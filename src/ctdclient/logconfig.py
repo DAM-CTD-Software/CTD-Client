@@ -10,7 +10,8 @@ from platformdirs import user_log_dir
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 from PySide6.QtWidgets import QMessageBox, QWidget
 
-from ctdclient.definitions import config, cruise_name
+from ctdclient.configurationhandler import ConfigurationFile
+from ctdclient.definitions import cruise_name
 
 
 class LoggingConfig(QObject):
@@ -19,10 +20,12 @@ class LoggingConfig(QObject):
     def __init__(
         self,
         root: QWidget,
+        config: ConfigurationFile,
         logger_name: str = "ctdclient",
     ):
         super().__init__(root)
         self.root = root
+        self.config = config
         self.log_file = Path(user_log_dir("ctdclient")).joinpath(
             "ctdclient.log"
         )
@@ -37,7 +40,8 @@ class LoggingConfig(QObject):
         logging.getLogger("PIL").setLevel(logging.WARNING)
         format = "%(asctime)s - %(name)s - [%(levelname)s] - %(message)s"
         datefmt = "%Y-%m-%d %H:%M:%S"
-        loglevel = logging.DEBUG if config.debugging else logging.WARNING
+        debugging = self.config.get_section("settings.expert")["debugging"]
+        loglevel = logging.DEBUG if debugging else logging.WARNING
 
         logging.basicConfig(
             level=loglevel,
@@ -59,7 +63,7 @@ class LoggingConfig(QObject):
             self.show_log_message, Qt.ConnectionType.QueuedConnection
         )
         handler = self.GuiHandler(self.log_message)
-        handler.setLevel(logging.DEBUG if config.debugging else logging.ERROR)
+        handler.setLevel(logging.DEBUG if debugging else logging.ERROR)
         logging.getLogger("").addHandler(handler)
         self.destroyed.connect(
             lambda: logging.getLogger("").removeHandler(handler)
@@ -97,8 +101,10 @@ class LoggingConfig(QObject):
 
     def send_email(self, record):
         try:
-            smtp_server = config.email_config["smtp_server"]
-            smtp_port = config.email_config["smtp_port"]
+            settings = self.config.get_section("settings.expert")
+            smtp_server = settings["smtp_server"]
+            smtp_port = settings["smtp_port"]
+            smtp_email = settings["smtp_email"]
             assert len(smtp_server) and len(str(smtp_port))
             server = smtplib.SMTP(smtp_server, int(smtp_port))
         except (KeyError, AssertionError):
@@ -128,7 +134,7 @@ class LoggingConfig(QObject):
             f"{timestamp} - {record.name} - {record.levelname} - {record.getMessage()}"
         )
         msg["Subject"] = f"CTD-Client Error Log from {cruise_name}"
-        msg["From"] = config.email_config["smtp_email"]
+        msg["From"] = smtp_email
         msg["To"] = "emil.michels@io-warnemuende.de"
         for file in ["ctdclient.toml", "ctdclient.log"]:
             try:

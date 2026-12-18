@@ -10,7 +10,6 @@ from ctdclient.eventmanager import EventManager
 from ctdclient.utils import (
     create_new_config_file,
     get_config_path,
-    individual_dship_api_call,
 )
 
 if getattr(sys, "frozen", False):
@@ -19,7 +18,7 @@ if getattr(sys, "frozen", False):
 else:
     RESOURCES_PATH = files("ctdclient.resources")
 VERSION = __version__
-THEMES_PATH = RESOURCES_PATH.joinpath("ctktheme.json")
+STYLESHEET_PATH = RESOURCES_PATH.joinpath("style.qss")
 ICON_PATH = RESOURCES_PATH.joinpath("icon.ico")
 TEMPLATE_PATH = RESOURCES_PATH.joinpath("templates")
 PROCESSING_TEMPLATE_PATH = TEMPLATE_PATH.joinpath("processing_template.toml")
@@ -35,12 +34,7 @@ except InvalidConfigFile:
     config = ConfigurationFile(CONFIG_FILE_PATH)
     WRONG_CONFIG = True
 
-# retrieve very basic dship information
-url = f"{config.dship_ip}{config.dship_url_part}"
-cruise_name = individual_dship_api_call(
-    f"{url}/{config.dship_api_target_names['Cruise']}"
-)
-cruise_name = cruise_name if cruise_name else "unknown"
+cruise_name = "unknown"
 cruise_head = "unknown"
 
 global last_ctd_station

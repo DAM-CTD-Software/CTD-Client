@@ -1,14 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import copy_metadata
 from pathlib import Path
-import customtkinter
 import ctdam
 
-customtkinter_path = Path(customtkinter.__file__).parent.absolute()
 ctdam_path = Path(ctdam.__file__).parent.joinpath('conv', 'sensor_mapping.toml')
 
 datas=[
-        (customtkinter_path, 'customtkinter/'),
         ('src/ctdclient/resources', '.'),
         (ctdam_path, 'ctdam/conv/'),
 ]

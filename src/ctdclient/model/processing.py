@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from collections import UserList
 from pathlib import Path
 
-from ctdam.proc.procedure import Procedure
+from ctdam import process
 from ctdam.proc.settings import Configuration
 
 from ctdclient.definitions import (
@@ -54,8 +54,11 @@ class ProcessingList(UserList):
                     updated_last_processing_files.append(proc_config.name)
 
         if len(updated_last_processing_files) > 0:
-            config.last_processing_files = updated_last_processing_files
-            config.write()
+            config.save_setting(
+                "measurement.state",
+                "last_processing_files",
+                updated_last_processing_files,
+            )
             event_manager.publish(
                 "processing_successful", target=Path(file).absolute()
             )
@@ -172,9 +175,8 @@ class ProcessingConfig(ABC):
         self.path_to_config = Path(path_to_config)
         self.name = self.path_to_config.name
         self.active = (
-            True
-            if self.name in [file for file in config.last_processing_files]
-            else False
+            self.name
+            in config.get_section("measurement.state")["last_processing_files"]
         )
 
     def __str__(self) -> str:
@@ -236,17 +238,8 @@ class ProcessingProcedure(ProcessingConfig):
             File path to processing workflow configuration
         """
         new_config = Path(path_to_config)
-        proc_config = Configuration(new_config)
-        self.procedure = Procedure(
-            proc_config,
-            seabird_exe_directory=config.path_to_proc_exes,
-            auto_run=False,
-            procedure_fingerprint_directory=config.processing[
-                "generate_processing_fingerprint"
-            ],
-            file_type_dir=config.processing["file_type_dir"],
-        )
-        self.modules = proc_config["modules"]
+        self.configuration = Configuration(new_config)
+        self.modules = self.configuration["modules"]
         self.killed = False
 
     def run(self, file: Path):
@@ -260,7 +253,7 @@ class ProcessingProcedure(ProcessingConfig):
         """
         self.process = mp.Process(target=self.apply_procedure, args=[file])
         self.process.start()
-        logger.debug(f"Started processing with:\n{self.procedure.config}")
+        logger.debug(f"Started processing with:\n{self.configuration}")
 
     def wait(self):
         """Waits for processing workflow to finish."""
@@ -276,7 +269,11 @@ class ProcessingProcedure(ProcessingConfig):
         file: Path
             The target file to process
         """
-        self.procedure.run(file)
+        return process(
+            input=file,
+            other_settings=dict(self.configuration),
+            use_multiprocessing=False,
+        )
 
 
 class ProcessingScript(ProcessingConfig):

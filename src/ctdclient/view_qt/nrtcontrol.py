@@ -1,4 +1,3 @@
-import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
@@ -9,11 +8,9 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QVBoxLayout,
     QWidget,
+    QMessageBox,
 )
-
-from ctdclient.view_qt.ctkframe import CtkFrame
 from ctdclient.view_qt.nrtconfig import NRTConfigurator
-from ctdclient.view_qt.View import ViewMixin
 from ctdclient.model.near_real_time_publication import (
     NearRealTimeTarget,
     NRTList,
@@ -22,10 +19,23 @@ from ctdclient.controller.nrtcontroller import NRTController
 from ctdclient.definitions import config
 
 
-class NRTControlFrame(ViewMixin, CtkFrame):
+class NRTTab(QWidget):
     def __init__(self, parent=None):
-        super().__init__(parent=parent)
+        super().__init__(parent)
+        self.callbacks = {}
         self._dialog = None
+        self.configuration = config
+        self.padx = 5
+        self.pady = 5
+        self.setObjectName("ctdWidget")
+        self.setStyleSheet(
+            """
+            QWidget#ctdWidget {
+                background-color: transparent;
+                border: 0px solid #1a1a1a;
+            }
+            """
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(self.padx, self.pady, self.padx, self.pady)
@@ -49,12 +59,24 @@ class NRTControlFrame(ViewMixin, CtkFrame):
         self.scroll_area.setWidgetResizable(True)
         layout.addWidget(self.scroll_area)
         self.instantiate([])
+        self.model = NRTList()
+        self.controller = NRTController(
+            config,
+            self.model,
+            self,
+        )
+
+        app = QApplication.instance()
+        app.aboutToQuit.connect(self.shutdown)
+
+    def add_callback(self, key, method):
+        self.callbacks[key] = method
 
     def call_callback(self, key, *args):
         try:
             return self.callbacks[key](*args)
         except Exception as error:
-            self.error_message(str(error))
+            QMessageBox.critical(self, "Error", str(error))
             return None
 
     def reload(self):
@@ -165,24 +187,6 @@ class NRTControlFrame(ViewMixin, CtkFrame):
         if dialog is not None:
             dialog.deleteLater()
         self.reload()
-
-
-class NRTTab(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.control_view = NRTControlFrame(self)
-        layout.addWidget(self.control_view)
-        self.model = NRTList()
-        self.controller = NRTController(
-            config,
-            self.model,
-            self.control_view,
-        )
-        app = QApplication.instance()
-        app.aboutToQuit.connect(self.shutdown)
 
     def shutdown(self):
         self.model.kill_processes()

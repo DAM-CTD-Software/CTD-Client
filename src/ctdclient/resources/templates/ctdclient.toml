@@ -92,6 +92,10 @@ additional_parameters = []
 type = "dship"
 base_url = "http://dship1:8080/dship-web/service/samples"
 fetch_interval_seconds = 1
+# Match these addresses to the metadata rows, regardless of their labels.
+cruise_address = "SYS.DISP.ExpNumber"
+station_address = "ActionLog.PUP.DopName"
+device_address = "ActionLog.PUP.DeviceShortName"
 
 
 [plotting]

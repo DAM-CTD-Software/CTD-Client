@@ -3,7 +3,6 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
-    QFormLayout,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -17,7 +16,7 @@ from PySide6.QtWidgets import (
 
 
 class Measurements(QWidget):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         layout = QVBoxLayout(self)
         content = QHBoxLayout()
@@ -26,16 +25,15 @@ class Measurements(QWidget):
         content.addLayout(left, 3)
 
         self.alerts = Alerts(self)
-        self.dship = Dship(self)
+        self.live_view = LiveView(self)
         self.bottle_depths = BottleDepths()
         left.addWidget(self.alerts)
-        left.addWidget(self.dship)
+        left.addWidget(self.live_view, 1)
         content.addWidget(self.bottle_depths, 2)
 
         self.measurement_group = QGroupBox("Measurement", self)
         controls = QGridLayout(self.measurement_group)
         left.addWidget(self.measurement_group)
-        left.addStretch()
 
         self.current_filename = QLabel("--")
         self.last_filename = QLabel("--")
@@ -117,27 +115,54 @@ class Stopwatch(QPushButton):
         self.setText(f"{hours:02}:{minutes:02}:{seconds:02}")
 
 
-class Dship(QGroupBox):
-    def __init__(self, parent=None):
-        super().__init__("DSHIP", parent)
-        layout = QFormLayout(self)
-        self.status = QLabel("Not connected")
-        layout.addRow("Status", self.status)
+class LiveView(QGroupBox):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__("Live View", parent)
+        layout = QVBoxLayout(self)
+        self.parameter_names = ([], [])
+        self.value_labels = []
+        self.rows = QGridLayout()
+        self.rows.setColumnStretch(1, 1)
+        self.rows.setColumnStretch(3, 1)
+        layout.addLayout(self.rows)
+        layout.addStretch()
 
-        fields = {
-            "Station": "Station",
-            "GPS_Time": "GPS time",
-            "GPS_Lat": "GPS latitude",
-            "GPS_Lon": "GPS longitude",
-            "Water_Depth": "Water depth (m)",
-            "Air_Pressure": "Air pressure (hPa)",
-            "Pos_Alias": "Position alias",
-        }
-        self.value_labels = {}
-        for key, name in fields.items():
-            label = QLabel("--")
-            self.value_labels[key] = label
-            layout.addRow(name, label)
+    def show_values(
+        self,
+        injected: list[tuple[str, str]],
+        additional: list[tuple[str, str]],
+    ) -> None:
+        names = (
+            [name for name, _ in injected],
+            [name for name, _ in additional],
+        )
+        if names != self.parameter_names:
+            self.parameter_names = names
+            self.build_rows(*names)
+        for label, (_, value) in zip(self.value_labels, injected + additional):
+            label.setText(value or "--")
+
+    def build_rows(self, injected: list[str], additional: list[str]) -> None:
+        self.value_labels.clear()
+        while self.rows.count():
+            self.rows.takeAt(0).widget().deleteLater()
+
+        self.add_parameters(injected, 0)
+        if additional:
+            row = (len(injected) + 1) // 2
+            self.rows.addWidget(
+                QLabel("<b>Additional parameters</b>"), row, 0, 1, 4
+            )
+            self.add_parameters(additional, row + 1)
+
+    def add_parameters(self, names: list[str], start_row: int) -> None:
+        for index, name in enumerate(names):
+            row = start_row + index // 2
+            column = (index % 2) * 2
+            value_label = QLabel("--")
+            self.value_labels.append(value_label)
+            self.rows.addWidget(QLabel(name), row, column)
+            self.rows.addWidget(value_label, row, column + 1)
 
 
 class BottleDepths(QGroupBox):

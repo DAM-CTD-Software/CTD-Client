@@ -1,7 +1,3 @@
-# Version of the config format.
-schema_version = 2
-
-
 [measurement]
 # Start data acquisition automatically after opening SeaSave.
 auto_start = false
@@ -13,7 +9,6 @@ selected_operator = ""
 [measurement.state]
 
 # Values remembered after a measurement or processing run.
-last_cast = 0
 last_filename = ""
 last_processing_files = []
 
@@ -26,7 +21,7 @@ workflows = []
 
 [settings.measurement]
 # Override the position alias from DSHIP. Leave empty to use the DSHIP value.
-position_alias_override = "."
+position_alias_override = ""
 # Names available in the Operator dropdown on the Measurement tab.
 operator_names = []
 
@@ -52,8 +47,6 @@ file_type_dir = ""
 [settings.expert]
 # The path to the SeaSave executable.
 seasave_exe = 'C:\Program Files (x86)\Sea-Bird\SeasaveV7\Seasave.exe'
-# Reserved for a future user-controlled UI scale.
-scaling = 1.1
 # Show the option to close bottles on the downcast.
 downcast_option = false
 # Enable detailed logging and extra diagnostics once Qt supports them.
@@ -89,13 +82,8 @@ show_additional_parameters = false
 additional_parameters = []
 
 [settings.sources.DSHIP]
-type = "dship"
 base_url = "http://dship1:8080/dship-web/service/samples"
 fetch_interval_seconds = 1
-# Match these addresses to the metadata rows, regardless of their labels.
-cruise_address = "SYS.DISP.ExpNumber"
-station_address = "ActionLog.PUP.DopName"
-device_address = "ActionLog.PUP.DeviceShortName"
 
 
 [plotting]

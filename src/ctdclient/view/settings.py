@@ -308,7 +308,11 @@ class MetadataTable(QTableWidget):
     metadata_changed = Signal()
 
     def __init__(
-        self, rows: int, parent=None, *, dynamic: bool = False
+        self,
+        rows: int,
+        parent: QWidget | None = None,
+        *,
+        dynamic: bool = False,
     ) -> None:
         super().__init__(rows, 4 if dynamic else 3, parent)
         self.dynamic = dynamic
@@ -389,7 +393,7 @@ class MetadataTable(QTableWidget):
 
 
 class ManageSourcesDialog(QDialog):
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Manage Sources")
         self.setMinimumWidth(700)
